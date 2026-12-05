@@ -44,6 +44,8 @@ procedure Circle(X, Y, Radius: Integer);
 function GetMaxX: Integer;
 function GetMaxY: Integer;
 
+procedure Delay(ms: Integer);
+
 implementation
 
 const
@@ -104,6 +106,8 @@ procedure SDL_RenderPresent(Renderer: PSDLRenderer);
 
 function SDL_GetError: PChar;
   cdecl; external 'SDL2';
+
+procedure SDL_Delay(ms: LongWord); cdecl; external 'SDL2';
 
 var
   Window: PSDLWindow = nil;
@@ -437,6 +441,11 @@ end;
 function GetMaxY: Integer;
 begin
   Result := ScreenHeight - 1;
+end;
+
+procedure Delay(ms: Integer);
+begin
+  SDL_Delay(ms);
 end;
 
 end.
