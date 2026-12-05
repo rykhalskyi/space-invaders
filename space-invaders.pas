@@ -1,4 +1,4 @@
-program prog1;
+program SpaceInvaders;
 uses
   PiGraph;
 const
