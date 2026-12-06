@@ -10,7 +10,7 @@ const
 
 var
    name: String;
-   invader, invader2: InvaderMatrix;
+   invader, invader2, invader3: InvaderMatrix;
 
 procedure DrawBorder(margin:Integer; color:Integer);
 begin
@@ -49,8 +49,10 @@ begin
   InvaderDraw.InvaderDraw(100,100,6,10,invader,2);
 
   invader2 := Create(Invaders.Two);
-  WriteInvader(invader2);
   InvaderDraw.InvaderDraw(250,100,6,10,invader2,4);
+
+  invader3 := Create(Invaders.Three);
+  InvaderDraw.InvaderDraw(400,100,6,10,invader3,5);
 
   Present;
 
