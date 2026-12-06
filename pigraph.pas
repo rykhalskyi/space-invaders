@@ -46,6 +46,9 @@ function GetMaxY: Integer;
 
 procedure Delay(ms: Integer);
 
+procedure SetAutoPresent(auto: Boolean);
+procedure Present;
+
 implementation
 
 const
@@ -121,6 +124,8 @@ var
 
   CurrentColor: Integer = White;
   BackgroundColor: Integer = Black;
+
+  AutoPresent: Boolean = True;
 
 const
   Palette: array[0..15] of LongWord = (
@@ -384,7 +389,7 @@ begin
       FB[Y * ScreenWidth + X2] := C;
   end;
 
-  Present;
+  if AutoPresent then Present;
 end;
 
 procedure Circle(X, Y, Radius: Integer);
@@ -447,6 +452,12 @@ procedure Delay(ms: Integer);
 begin
   SDL_Delay(ms);
 end;
+
+procedure SetAutoPresent(auto: boolean);
+begin
+  AutoPresent := auto;
+end;
+
 
 end.
 
