@@ -352,45 +352,51 @@ end;
 
 procedure Rectangle(X1, Y1, X2, Y2: Integer);
 var
-  C: LongWord;
-  X, Y: Integer;
+  BorderColor, FillColor: LongWord;
+  X, Y, T: Integer;
 begin
-  C := MakeColor(CurrentColor);
+  BorderColor := MakeColor(CurrentColor);
+  FillColor := MakeColor(BackgroundColor);
 
+  // Normalize coordinates
   if X1 > X2 then
   begin
-    X := X1; X1 := X2; X2 := X;
+    T := X1; X1 := X2; X2 := T;
   end;
 
   if Y1 > Y2 then
   begin
-    Y := Y1; Y1 := Y2; Y2 := Y;
+    T := Y1; Y1 := Y2; Y2 := T;
   end;
 
+  // Clip rectangle to screen
+  if X1 < 0 then X1 := 0;
+  if Y1 < 0 then Y1 := 0;
+  if X2 >= ScreenWidth then X2 := ScreenWidth - 1;
+  if Y2 >= ScreenHeight then Y2 := ScreenHeight - 1;
+
+  // Fill rectangle
+  for Y := Y1 to Y2 do
+    for X := X1 to X2 do
+      FB[Y * ScreenWidth + X] := FillColor;
+
+  // Draw borders (top and bottom)
   for X := X1 to X2 do
   begin
-    if (Y1 >= 0) and (Y1 < ScreenHeight) and
-       (X >= 0) and (X < ScreenWidth) then
-      FB[Y1 * ScreenWidth + X] := C;
-
-    if (Y2 >= 0) and (Y2 < ScreenHeight) and
-       (X >= 0) and (X < ScreenWidth) then
-      FB[Y2 * ScreenWidth + X] := C;
+    FB[Y1 * ScreenWidth + X] := BorderColor;
+    FB[Y2 * ScreenWidth + X] := BorderColor;
   end;
 
+  // Draw borders (left and right)
   for Y := Y1 to Y2 do
   begin
-    if (X1 >= 0) and (X1 < ScreenWidth) and
-       (Y >= 0) and (Y < ScreenHeight) then
-      FB[Y * ScreenWidth + X1] := C;
-
-    if (X2 >= 0) and (X2 < ScreenWidth) and
-       (Y >= 0) and (Y < ScreenHeight) then
-      FB[Y * ScreenWidth + X2] := C;
+    FB[Y * ScreenWidth + X1] := BorderColor;
+    FB[Y * ScreenWidth + X2] := BorderColor;
   end;
 
   if AutoPresent then Present;
 end;
+
 
 procedure Circle(X, Y, Radius: Integer);
 var

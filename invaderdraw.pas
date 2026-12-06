@@ -26,10 +26,12 @@ begin
    for j:=0 to High(invader[i]) do
     begin
       SetColor(0);
+      SetBkColor(0);
 
       if invader[i,j] > 0 then
       begin
         SetColor(color);
+        SetBkColor(color);
       end;
 
       Rectangle(cur_x, cur_y, cur_x + size_x, cur_y + size_y);
