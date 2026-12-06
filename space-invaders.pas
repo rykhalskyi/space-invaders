@@ -1,7 +1,7 @@
 program SpaceInvaders;
 
 uses
-  PiGraph;
+  PiGraph, InvadersFactory, InvaderDraw;
 
 const
   SCREEN_WIDTH = 640;
@@ -9,7 +9,8 @@ const
   MARGIN = 5;
 
 var
-        name: String;
+   name: String;
+   invader, invader2: InvaderMatrix;
 
 procedure DrawBorder(margin:Integer; color:Integer);
 begin
@@ -25,13 +26,35 @@ begin
   Line(SCREEN_WIDTH-margin, margin, SCREEN_WIDTH-margin, SCREEN_HEIGHT-margin);
 end;
 
+procedure WriteInvader(invader: InvaderMatrix);
+var
+  i,j: Integer;
+begin
+
+  for i:=0 to High(invader) do
+  begin
+    for j:=0 to High(invader[i]) do
+      Write(invader[i,j]);
+     Writeln;
+  end;
+end;
+
 begin
   InitGraph(SCREEN_WIDTH, SCREEN_HEIGHT);
-  DrawBorder(MARGIN, Green);
 
-  Delay(3000);
+  DrawBorder(MARGIN, Green);
+  SetAutoPresent(False);
+
+  invader := Create(Invaders.One);
+  InvaderDraw.InvaderDraw(100,100,6,10,invader,2);
+
+  invader2 := Create(Invaders.Two);
+  WriteInvader(invader2);
+  InvaderDraw.InvaderDraw(250,100,6,10,invader2,4);
+
+  Present;
+
+  Delay(5000);
   CloseGraph;
 
-  name := 'Jaro';
-  WriteLn('Hello',name);
 end.

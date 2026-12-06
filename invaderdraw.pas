@@ -5,14 +5,14 @@ interface
 uses
   PiGraph, InvadersFactory;
 
-procedure InvaderDraw(x,y:Integer; size_x,size_y:Integer; invader:InvaderMatrix);
+procedure InvaderDraw(x,y:Integer; size_x,size_y:Integer; invader:InvaderMatrix; color:Integer);
 
 implementation
 
 const
   LINE_WIDTH=1;
 
-procedure InvaderDraw(x,y:Integer; size_x,size_y:Integer; invader:InvaderMatrix);
+procedure InvaderDraw(x,y:Integer; size_x,size_y:Integer; invader:InvaderMatrix; color:Integer);
 var
   i,j: Integer;
   cur_x,cur_y:Integer;
@@ -29,7 +29,7 @@ begin
 
       if invader[i,j] > 0 then
       begin
-        SetColor(2);
+        SetColor(color);
       end;
 
       Rectangle(cur_x, cur_y, cur_x + size_x, cur_y + size_y);
