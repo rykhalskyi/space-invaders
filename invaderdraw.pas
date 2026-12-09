@@ -6,12 +6,12 @@ uses
   PiGraph, InvadersFactory;
 
 procedure InvaderDraw(x,y:Integer; size_x,size_y:Integer; invader:InvaderMatrix; color:Integer);
+procedure InvaderDrawFrames(x,y: Integer; size_x,size_y:Integer; invader:InvaderFrames; frame:Integer; color:Integer);
 
 implementation
 
 const
   LINE_WIDTH=1;
-
 
 procedure InvaderDraw(x,y:Integer; size_x,size_y:Integer; invader:InvaderMatrix; color:Integer);
 var
@@ -51,5 +51,14 @@ begin
     cur_x := cur_x + size_x + LINE_WIDTH;
   end;
 end;
+
+procedure InvaderDrawFrames(x,y: Integer; size_x,size_y:Integer; invader:InvaderFrames; frame:Integer; color:Integer);
+begin
+  if frame > High(invader) then
+    frame := High(invader);
+
+  InvaderDraw(x,y,size_x,size_y, invader[frame], color);
+end;
+
 
 end.
