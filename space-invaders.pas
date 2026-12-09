@@ -1,7 +1,7 @@
 program SpaceInvaders;
 
 uses
-  PiGraph, InvadersFactory, InvaderDraw;
+  Crt, PiGraph, InvadersFactory, InvaderDraw;
 
 const
   SCREEN_WIDTH = 640;
@@ -9,8 +9,9 @@ const
   MARGIN = 5;
 
 var
-   name: String;
    invader, invader2, invader3: InvaderMatrix;
+   gameRunning: Boolean;
+   keys: PUInt8;
 
 procedure DrawBorder(margin:Integer; color:Integer);
 begin
@@ -40,6 +41,9 @@ begin
 end;
 
 begin
+
+  gameRunning := True;
+
   InitGraph(SCREEN_WIDTH, SCREEN_HEIGHT);
 
   DrawBorder(MARGIN, Green);
@@ -55,8 +59,15 @@ begin
   InvaderDraw.InvaderDraw(400,100,6,10,invader3,5);
 
   Present;
+  keys := GetKeyboardState;
 
-  Delay(5000);
+  while gameRunning do
+  begin
+    PumpEvents;
+    if (keys[44] <> 0) then
+      gameRunning := false;
+      
+  end;
   CloseGraph;
 
 end.

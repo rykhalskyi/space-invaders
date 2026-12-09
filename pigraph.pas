@@ -27,6 +27,12 @@ const
   Yellow       = 14;
   White        = 15;
 
+type
+  PUInt8 = ^UInt8;
+
+var 
+  QuitRequested: Boolean;
+
 procedure InitGraph(Width, Height: Integer);
 procedure CloseGraph;
 
@@ -49,6 +55,9 @@ procedure Delay(ms: Integer);
 procedure SetAutoPresent(auto: Boolean);
 procedure Present;
 
+procedure PumpEvents;
+function GetKeyboardState: PUInt8;
+
 implementation
 
 const
@@ -65,7 +74,7 @@ type
   PSDLTexture = Pointer;
 
   PLongWord = ^LongWord;
-
+  
 function SDL_Init(Flags: LongWord): Integer;
   cdecl; external 'SDL2';
 
@@ -111,6 +120,10 @@ function SDL_GetError: PChar;
   cdecl; external 'SDL2';
 
 procedure SDL_Delay(ms: LongWord); cdecl; external 'SDL2';
+
+function SDL_GetKeyboardState(numkeys: Pointer): PUInt8; cdecl; external 'SDL2';
+
+procedure SDL_PumpEvents; cdecl; external 'SDL2';
 
 var
   Window: PSDLWindow = nil;
@@ -464,6 +477,15 @@ begin
   AutoPresent := auto;
 end;
 
+procedure PumpEvents;
+begin
+   SDL_PumpEvents;
+end;
+
+function GetKeyboardState: PUInt8;
+begin
+  GetKeyboardState := SDL_GetKeyboardState(nil);
+end;
 
 end.
 
