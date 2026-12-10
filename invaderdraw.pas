@@ -5,7 +5,6 @@ interface
 uses
   PiGraph, InvadersFactory;
 
-procedure InvaderDraw(x,y:Integer; size_x,size_y:Integer; invader:InvaderMatrix; color:Integer);
 procedure InvaderDrawFrames(x,y: Integer; size_x,size_y:Integer; invader:InvaderFrames; frame:Integer; color:Integer);
 
 implementation

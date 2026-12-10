@@ -22,18 +22,22 @@ const
   SAFE_BOTTOM = SCREEN_HEIGHT - BLOCK_SIZE_Y * 10;
 
   INVADER_START_SPEED = 10; {Pixels pro second}
+  
+  INVADER_ROWS = 6;
+  INVADER_COLS = 10;
 
 var
    gameRunning: Boolean;
    keys: PUInt8;
 
    invader_speed: Integer = INVADER_START_SPEED;
-   invaders_bunch_size: Integer = 11 * BLOCK_SIZE_X;  {for now only one}
 
    frame: Integer = 0;
    invaders_coord: array of TPoint;
    invaders: array of InvaderFrames;
    invaders_color: array of Integer;
+
+   start_x, end_x: Integer;
 
 procedure DrawBorder(margin:Integer; color:Integer);
 begin
@@ -59,23 +63,10 @@ begin
 end;
 
 function InvaderStep(invader: InvaderFrames; coord: Tpoint; color: Integer): Tpoint;
-var 
-  next_x: Integer;
 begin
-    
   InvaderDraw.InvaderDrawFrames(coord.X, coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, invader, frame, 0);
-
-  next_x := coord.X + Round(invader_speed);
-  frame := NextFrame(frame);
-
-    if (next_x >= SAFE_RIGHT - invaders_bunch_size) or (next_x < SAFE_LEFT) then
-    begin
-      invader_speed := -1 * invader_speed;
-      coord.X := coord.X + Round(invader_speed);
-    end
-    else coord.X := next_x;
-
-    InvaderDraw.InvaderDrawFrames(coord.X, coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, invader, frame, color);
+  coord.X := coord.X + invader_speed;
+  InvaderDraw.InvaderDrawFrames(coord.X, coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, invader, frame, color);
   
   InvaderStep := coord;
 end;
@@ -84,36 +75,66 @@ procedure InvadersStep();
 var
   i: Integer;
 begin
+  if (start_x + invader_speed < SAFE_LEFT) or (end_x + invader_speed >= SAFE_RIGHT) then
+    invader_speed := -1 * invader_speed;
+
+   start_x := start_x + invader_speed;
+   end_x   := end_x + invader_speed;
+
   for i:=0 to High(invaders) do
     invaders_coord[i] := InvaderStep(invaders[i], invaders_coord[i], invaders_color[i]);
 
+  frame := NextFrame(frame);
   Present;
 end;
 
-procedure InitInvaders;
+procedure InitInvadersRow(index,x: Integer);
+var
+  i,y: Integer;
 begin
-  SetLength(invaders,3);
-  invaders[0] := CreateFrames(InvadersFactory.Invaders.One);
-  invaders[1] := CreateFrames(InvadersFactory.Invaders.Two);
-  invaders[2] := CreateFrames(InvadersFactory.Invaders.Three);
 
-  SetLength(invaders_color,3);
-  invaders_color[0] := Green;
-  invaders_color[1] := Red;
-  invaders_color[2] := Yellow;
+  invaders[index] := CreateFrames(InvadersFactory.Invaders.One);
+  invaders[index + 1] := CreateFrames(InvadersFactory.Invaders.Two);
+  invaders[index + 2] := CreateFrames(InvadersFactory.Invaders.Three);
+  invaders[index + 3] := CreateFrames(InvadersFactory.Invaders.Four);
+  invaders[index + 4] := CreateFrames(InvadersFactory.Invaders.Five);
+  invaders[index + 5] := CreateFrames(InvadersFactory.Invaders.Six);
 
-  SetLength(invaders_coord,3);
-  invaders_coord[0].X := SAFE_LEFT + 10;
-  invaders_coord[0].Y := SAFE_TOP + 10;
+  invaders_color[index] := Green;
+  invaders_color[index + 1] := Red;
+  invaders_color[index + 2] := Yellow;
+  invaders_color[index + 3] := Blue;
+  invaders_color[index + 4] := Cyan;
+  invaders_color[index + 5] := Magenta;
 
-  invaders_coord[1].X := SAFE_LEFT + 14;
-  invaders_coord[1].Y := SAFE_TOP * 2 + 20;
+  y := 0;
+  for i:=index to index+INVADER_ROWS-1 do
+    begin
+     invaders_coord[i].X := x;
+     invaders_coord[i].Y := SAFE_TOP * (y*2+1) + 10;
+     Inc(y);
+    end;
+end;
 
-  invaders_coord[2].X := SAFE_LEFT + 14;
-  invaders_coord[2].Y := SAFE_TOP * 3 + 30;
+procedure InitInvaders;
+var 
+  i: Integer;
+begin
+
+  SetLength(invaders,INVADER_ROWS * INVADER_COLS);
+  SetLength(invaders_coord,INVADER_ROWS * INVADER_COLS);
+  SetLength(invaders_color,INVADER_ROWS * INVADER_COLS);
+
+  for i:=0 to INVADER_COLS-1 do
+  begin
+     InitInvadersRow(i*6, SAFE_LEFT + 17*(i*2+1)); 
+  end; 
 end;
 
 begin
+
+  start_x := SAFE_LEFT + 17;
+  end_x   := start_x + INVADER_COLS * 32;
 
   gameRunning := True;
 
@@ -122,7 +143,7 @@ begin
   DrawBorder(MARGIN, Green);
   SetAutoPresent(False);
 
-  InitInvaders;
+  InitInvaders();
 
   keys := GetKeyboardState;
 
