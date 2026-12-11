@@ -6,6 +6,7 @@ uses
   PiGraph, InvadersFactory;
 
 procedure InvaderDrawFrames(x,y: Integer; size_x,size_y:Integer; invader:InvaderFrames; frame:Integer; color:Integer);
+procedure InvaderDrawR(invader: TInvader; size_x,size_y:Integer; frame:Integer);
 
 implementation
 
@@ -59,5 +60,8 @@ begin
   InvaderDraw(x,y,size_x,size_y, invader[frame], color);
 end;
 
-
+procedure InvaderDrawR(invader:TInvader; size_x,size_y:Integer; frame:Integer);
+begin
+  InvaderDrawFrames(invader.Coord.X, invader.Coord.Y, size_x, size_y, invader.Frames, frame, invader.Color); 
+end;
 end.

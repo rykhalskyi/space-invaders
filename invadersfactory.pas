@@ -3,11 +3,22 @@ unit InvadersFactory;
 interface
 
 type
+  TPoint = record
+      X: Integer;
+      Y: Integer;
+  end;
+
   Invaders = ( One :=1, Two, Three, Four, Five, Six );
   InvaderMatrix = array of array of Byte;
   InvaderFrames = array of InvaderMatrix;
+  TInvader = record
+    Frames: InvaderFrames;
+    Coord: TPoint;
+    Color: Integer;
+  end;
 
 function CreateFrames(invader_type:Invaders):InvaderFrames;
+function CreateSpaceShip: TInvader;
 
 implementation
 
@@ -148,6 +159,19 @@ const
     (0,0,1,1,0,1,1,0,0)
   );
 
+  SpaceShipMatrix: InvaderMatrix = (
+    (0,0,0,0,1,1,0,0,0,0),
+    (0,0,0,1,1,1,1,0,0,0),
+    (0,0,0,1,1,1,1,0,0,0),
+    (0,0,1,1,1,1,1,1,0,0),
+    (0,0,0,1,1,1,1,0,0,0),
+    (0,0,0,1,1,1,1,0,0,0),
+    (1,1,1,1,1,1,1,1,1,1),
+    (0,1,1,1,1,1,1,1,1,0),
+    (1,1,1,1,1,1,1,1,1,1),
+    (1,1,1,1,1,1,1,1,1,1)
+  );
+
 function SetFrames(frame1,frame2: InvaderMatrix): InvaderFrames;
 begin
   SetLength(SetFrames,2);
@@ -167,6 +191,16 @@ begin
   else
      SetLength(CreateFrames, 0);
    end;
+end;
+
+function CreateSpaceShip: TInvader;
+var 
+  result: TInvader;
+begin
+  SetLength(result.Frames,1);
+  result.Frames[0] := SpaceShipMatrix;
+  
+  CreateSpaceShip := result;
 end;
 
 end.

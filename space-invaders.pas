@@ -3,12 +3,6 @@ program SpaceInvaders;
 uses
   Crt, PiGraph, InvadersFactory, InvaderDraw;
 
-type
-  TPoint = record
-      X: Integer;
-      Y: Integer;
-  end;
-
 const
   SCREEN_WIDTH = 640;
   SCREEN_HEIGHT = 480;
@@ -38,6 +32,8 @@ var
    invaders_color: array of Integer;
 
    start_x, end_x: Integer;
+
+   spaceShip: TInvader;
 
 procedure DrawBorder(margin:Integer; color:Integer);
 begin
@@ -131,7 +127,27 @@ begin
   end; 
 end;
 
+procedure DrawSpaceShip;
 begin
+    InvaderDraw.InvaderDrawR(spaceShip, BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
+end;
+
+procedure MoveSpaceShip(delta_x: Integer);
+begin
+  spaceShip.color := 0;
+  DrawSpaceShip;
+  spaceShip.Coord.X := spaceShip.Coord.X + delta_x;
+  spaceShip.color := Green;
+  DrawSpaceShip;
+end;
+
+begin
+
+  spaceShip := CreateSpaceShip;
+  spaceShip.Coord.X := SCREEN_WIDTH div 2;
+  spaceShip.Coord.Y := SAFE_BOTTOM - 20;
+  spaceShip.Color := Green;
+
 
   start_x := SAFE_LEFT + 17;
   end_x   := start_x + INVADER_COLS * 32;
@@ -145,6 +161,8 @@ begin
 
   InitInvaders();
 
+  DrawSpaceShip;
+
   keys := GetKeyboardState;
 
   while gameRunning do
@@ -156,7 +174,13 @@ begin
     PumpEvents;
     if (keys[41] <> 0) then
       gameRunning := false;
-     
+
+    if (keys[79] <> 0) then
+      MoveSpaceShip(10);
+
+    if (keys[80] <> 0) then
+      MoveSpaceShip(-10);
+
   end;
   CloseGraph;
 
