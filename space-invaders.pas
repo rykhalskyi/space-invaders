@@ -15,7 +15,7 @@ const
   SAFE_TOP    = BLOCK_SIZE_Y * 10;
   SAFE_BOTTOM = SCREEN_HEIGHT - BLOCK_SIZE_Y * 10;
 
-  INVADER_START_SPEED = 10; {Pixels pro second}
+  INVADER_START_SPEED = 5; {Pixels pro second}
   
   INVADER_ROWS = 6;
   INVADER_COLS = 10;
@@ -34,6 +34,7 @@ var
    start_x, end_x: Integer;
 
    spaceShip: TInvader;
+   invaderAccu: Integer;
 
 procedure DrawBorder(margin:Integer; color:Integer);
 begin
@@ -133,21 +134,32 @@ begin
 end;
 
 procedure MoveSpaceShip(delta_x: Integer);
+var
+  next_x: Integer;
 begin
   spaceShip.color := 0;
   DrawSpaceShip;
-  spaceShip.Coord.X := spaceShip.Coord.X + delta_x;
+  
+  next_x := spaceShip.Coord.X + delta_x;
+  if (next_x > SAFE_LEFT) and (next_x < SAFE_RIGHT - 10) then
+     spaceShip.Coord.X := next_x;
+
   spaceShip.color := Green;
   DrawSpaceShip;
+  Present;
 end;
 
+procedure InitSpaceShip;
 begin
-
   spaceShip := CreateSpaceShip;
   spaceShip.Coord.X := SCREEN_WIDTH div 2;
   spaceShip.Coord.Y := SAFE_BOTTOM - 20;
   spaceShip.Color := Green;
+end;
 
+begin
+
+  invaderAccu := 0;
 
   start_x := SAFE_LEFT + 17;
   end_x   := start_x + INVADER_COLS * 32;
@@ -159,7 +171,8 @@ begin
   DrawBorder(MARGIN, Green);
   SetAutoPresent(False);
 
-  InitInvaders();
+  InitSpaceShip;
+  InitInvaders;
 
   DrawSpaceShip;
 
@@ -167,9 +180,14 @@ begin
 
   while gameRunning do
   begin
-    Delay(200);
+    Delay(20);
 
-    InvadersStep; 
+    Inc(invaderAccu);
+    if (invaderAccu > 10) then
+    begin
+      InvadersStep;
+      invaderAccu := 0;
+    end;  
 
     PumpEvents;
     if (keys[41] <> 0) then
