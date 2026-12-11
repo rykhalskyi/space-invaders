@@ -27,9 +27,7 @@ var
    invader_speed: Integer = INVADER_START_SPEED;
 
    frame: Integer = 0;
-   invaders_coord: array of TPoint;
-   invaders: array of InvaderFrames;
-   invaders_color: array of Integer;
+   invaders: array of TInvader;
 
    start_x, end_x: Integer;
 
@@ -59,13 +57,13 @@ begin
     NextFrame := frame;
 end;
 
-function InvaderStep(invader: InvaderFrames; coord: Tpoint; color: Integer): Tpoint;
+function InvaderStep(invader: TInvader): Tpoint;
 begin
-  InvaderDraw.InvaderDrawFrames(coord.X, coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, invader, frame, 0);
-  coord.X := coord.X + invader_speed;
-  InvaderDraw.InvaderDrawFrames(coord.X, coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, invader, frame, color);
+  InvaderDraw.InvaderDrawFrames(invader.Coord.X, invader.Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, invader.Frames, frame, 0);
+  invader.Coord.X := invader.Coord.X + invader_speed;
+  InvaderDraw.InvaderDrawFrames(invader.Coord.X, invader.Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, invader.Frames, frame, invader.Color);
   
-  InvaderStep := coord;
+  InvaderStep := invader.Coord;
 end;
 
 procedure InvadersStep();
@@ -79,7 +77,7 @@ begin
    end_x   := end_x + invader_speed;
 
   for i:=0 to High(invaders) do
-    invaders_coord[i] := InvaderStep(invaders[i], invaders_coord[i], invaders_color[i]);
+    invaders[i].Coord := InvaderStep(invaders[i]);
 
   frame := NextFrame(frame);
   Present;
@@ -90,25 +88,18 @@ var
   i,y: Integer;
 begin
 
-  invaders[index] := CreateFrames(InvadersFactory.Invaders.One);
-  invaders[index + 1] := CreateFrames(InvadersFactory.Invaders.Two);
-  invaders[index + 2] := CreateFrames(InvadersFactory.Invaders.Three);
-  invaders[index + 3] := CreateFrames(InvadersFactory.Invaders.Four);
-  invaders[index + 4] := CreateFrames(InvadersFactory.Invaders.Five);
-  invaders[index + 5] := CreateFrames(InvadersFactory.Invaders.Six);
-
-  invaders_color[index] := Green;
-  invaders_color[index + 1] := Red;
-  invaders_color[index + 2] := Yellow;
-  invaders_color[index + 3] := Blue;
-  invaders_color[index + 4] := Cyan;
-  invaders_color[index + 5] := Magenta;
+  invaders[index] := CreateInvader(InvadersFactory.Invaders.One, Green);
+  invaders[index + 1] := CreateInvader(InvadersFactory.Invaders.Two, Red);
+  invaders[index + 2] := CreateInvader(InvadersFactory.Invaders.Three, Yellow);
+  invaders[index + 3] := CreateInvader(InvadersFactory.Invaders.Four, Blue);
+  invaders[index + 4] := CreateInvader(InvadersFactory.Invaders.Five, Cyan);
+  invaders[index + 5] := CreateInvader(InvadersFactory.Invaders.Six, Magenta);
 
   y := 0;
   for i:=index to index+INVADER_ROWS-1 do
     begin
-     invaders_coord[i].X := x;
-     invaders_coord[i].Y := SAFE_TOP * (y*2+1) + 10;
+     invaders[i].Coord.X := x;
+     invaders[i].Coord.Y := SAFE_TOP * (y*2+1) + 10;
      Inc(y);
     end;
 end;
@@ -119,8 +110,6 @@ var
 begin
 
   SetLength(invaders,INVADER_ROWS * INVADER_COLS);
-  SetLength(invaders_coord,INVADER_ROWS * INVADER_COLS);
-  SetLength(invaders_color,INVADER_ROWS * INVADER_COLS);
 
   for i:=0 to INVADER_COLS-1 do
   begin
