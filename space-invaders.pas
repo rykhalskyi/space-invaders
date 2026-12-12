@@ -16,23 +16,25 @@ const
   SAFE_BOTTOM = SCREEN_HEIGHT - BLOCK_SIZE_Y * 10;
 
   INVADER_START_SPEED = 5; {Pixels pro second}
-  
+  PROJECTILE_SPEED = 10;
+
   INVADER_ROWS = 6;
   INVADER_COLS = 10;
 
 var
+   invaders: array of TInvader;
+   spaceShip: TInvader;
+   projectiles: array of TInvader;
+
    gameRunning: Boolean;
    keys: PUInt8;
 
    invader_speed: Integer = INVADER_START_SPEED;
-
    frame: Integer = 0;
-   invaders: array of TInvader;
-
    start_x, end_x: Integer;
+   invaderAccu, projectileAccu: Integer;
 
-   spaceShip: TInvader;
-   invaderAccu: Integer;
+   spaceDown: Boolean;
 
 procedure DrawBorder(margin:Integer; color:Integer);
 begin
@@ -62,7 +64,7 @@ begin
   InvaderDraw.InvaderDrawFrames(invader.Coord.X, invader.Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, invader.Frames, frame, 0);
   invader.Coord.X := invader.Coord.X + invader_speed;
   InvaderDraw.InvaderDrawFrames(invader.Coord.X, invader.Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, invader.Frames, frame, invader.Color);
-  
+
   InvaderStep := invader.Coord;
 end;
 
@@ -105,7 +107,7 @@ begin
 end;
 
 procedure InitInvaders;
-var 
+var
   i: Integer;
 begin
 
@@ -113,8 +115,8 @@ begin
 
   for i:=0 to INVADER_COLS-1 do
   begin
-     InitInvadersRow(i*6, SAFE_LEFT + 17*(i*2+1)); 
-  end; 
+     InitInvadersRow(i*6, SAFE_LEFT + 17*(i*2+1));
+  end;
 end;
 
 procedure DrawSpaceShip;
@@ -128,7 +130,7 @@ var
 begin
   spaceShip.color := 0;
   DrawSpaceShip;
-  
+
   next_x := spaceShip.Coord.X + delta_x;
   if (next_x > SAFE_LEFT) and (next_x < SAFE_RIGHT - 10) then
      spaceShip.Coord.X := next_x;
@@ -146,9 +148,40 @@ begin
   spaceShip.Color := Green;
 end;
 
+procedure Fire;
+var 
+  projectile: TInvader;
+begin
+  SetLength(projectiles, Length(projectiles) + 1);
+  projectile :=  CreateProjectile(spaceShip.Coord.x+10, spaceShip.Coord.Y-12, Green);
+  projectiles[High(projectiles)] := projectile; 
+end;
+
+procedure ProjectilesStep;
+var 
+  i: Integer;
+begin
+  for i:=0 to High(projectiles) do
+    begin
+      InvaderDraw.InvaderDrawFrames(projectiles[i].Coord.X, projectiles[i].Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, projectiles[i].Frames, 0, 0);
+
+      projectiles[i].Coord.Y := projectiles[i].Coord.Y - PROJECTILE_SPEED;
+
+      if (projectiles[i].Coord.Y < SAFE_TOP) then
+        Delete(projectiles, i, 1)
+      else
+        InvaderDraw.InvaderDrawFrames(projectiles[i].Coord.X, projectiles[i].Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, projectiles[i].Frames, 0, Green);
+    
+
+    end;
+
+  Present;
+end;
+
 begin
 
   invaderAccu := 0;
+  projectileAccu := 0;
 
   start_x := SAFE_LEFT + 17;
   end_x   := start_x + INVADER_COLS * 32;
@@ -166,7 +199,8 @@ begin
   DrawSpaceShip;
 
   keys := GetKeyboardState;
-
+  spaceDown := false;
+   
   while gameRunning do
   begin
     Delay(20);
@@ -176,7 +210,14 @@ begin
     begin
       InvadersStep;
       invaderAccu := 0;
-    end;  
+    end;
+
+    Inc(projectileAccu);
+    if (projectileAccu > 5) then
+    begin
+      projectileAccu := 0;
+      ProjectilesStep;
+    end;
 
     PumpEvents;
     if (keys[41] <> 0) then
@@ -188,6 +229,10 @@ begin
     if (keys[80] <> 0) then
       MoveSpaceShip(-10);
 
+    if (keys[44] <> 0) and not spaceDown then 
+      Fire;
+
+    spaceDown := keys[44] <> 0;  
   end;
   CloseGraph;
 

@@ -19,6 +19,7 @@ type
 
 function CreateSpaceShip: TInvader;
 function CreateInvader(invader_type:Invaders; color:Integer): TInvader;
+function CreateProjectile(x,y: Integer; color:Integer): TInvader;
 
 implementation
 
@@ -89,7 +90,7 @@ const
     (1,0,0,0,0,0,0,0,1),
     (0,1,0,1,1,1,0,1,0),
     (0,0,1,0,0,0,1,0,0)
-  ); 
+  );
 
   FourMatrix: InvaderMatrix = (
     (0,0,0,1,0,0,1,0,0,0),
@@ -172,12 +173,12 @@ const
     (1,1,1,1,1,1,1,1,1,1)
   );
 
-  projectileMatrix: InvaderMatrix = (
+  ProjectileMatrix: InvaderMatrix = (
    (1),
    (1),
    (1),
    (1)
-  )
+  );
 
 function SetFrames(frame1,frame2: InvaderMatrix): InvaderFrames;
 begin
@@ -201,22 +202,35 @@ begin
 end;
 
 function CreateSpaceShip: TInvader;
-var 
+var
   result: TInvader;
 begin
   SetLength(result.Frames,1);
   result.Frames[0] := SpaceShipMatrix;
-  
+
   CreateSpaceShip := result;
 end;
 
 function CreateInvader(invader_type:Invaders; color: Integer): TInvader;
-var 
+var
   result: TInvader;
 begin
   result.Frames := CreateFrames(invader_type);
   result.Color  := color;
   CreateInvader := result;
+end;
+
+function CreateProjectile(x,y:Integer; color:Integer): TInvader;
+var 
+  result: TInvader;
+begin
+  result.Coord.X := x;
+  result.Coord.Y := y;
+  result.color := color;
+  SetLength(result.Frames,1);
+  result.Frames[0] := ProjectileMatrix;
+
+  CreateProjectile := result;
 end;
 
 end.
