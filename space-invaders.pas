@@ -171,12 +171,30 @@ begin
         Delete(projectiles, i, 1)
       else
         InvaderDraw.InvaderDrawFrames(projectiles[i].Coord.X, projectiles[i].Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, projectiles[i].Frames, 0, Green);
-    
-
     end;
 
   Present;
 end;
+
+procedure CheckCollisions;
+var i,j:Integer;
+    delta: Integer;
+begin
+  for i:=0 to High(invaders) do
+    for j:=0 to High(projectiles) do
+      begin
+        delta := projectiles[j].Coord.X - invaders[i].Coord.X;
+          if (delta < BLOCK_SIZE_X*10) and
+             (delta >= 0) and 
+             (projectiles[j].Coord.Y <= invaders[i].Coord.Y + 40) then
+          begin
+            WriteLn('px: ',projectiles[j].Coord.X,', py: ',projectiles[j].Coord.Y,', ix:',invaders[i].Coord.X,', iy:', invaders[i].Coord.Y, ', d:', delta, ',bs:',BLOCK_SIZE_X*8);
+            InvaderDraw.InvaderDrawFrames(projectiles[j].Coord.X, projectiles[j].Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, projectiles[j].Frames, 0, 0);
+            Delete(projectiles,j,1); 
+          end;
+      end;
+end;
+
 
 begin
 
@@ -217,6 +235,7 @@ begin
     begin
       projectileAccu := 0;
       ProjectilesStep;
+      CheckCollisions;
     end;
 
     PumpEvents;
