@@ -176,6 +176,26 @@ begin
   Present;
 end;
 
+procedure CheckCollisionsInInvader(invader,projectile: TInvader);
+var
+  i,j: Integer;
+  x,y: Integer;
+  dx,dy: Integer;
+begin
+  for i:=0 to High(invader.Frames[frame]) do
+    for j:=0 to High(invader.Frames[frame][i]) do
+      if (invader.Frames[frame][i][j] > 0) then
+      begin
+        x:= invader.Coord.X + j*BLOCK_SIZE_X;
+        y:= invader.Coord.Y + i*BLOCK_SIZE_Y;
+
+        dx:= x+BLOCK_SIZE_X - projectile.Coord.X;
+        dy:= y+BLOCK_SIZE_Y - projectile.Coord.Y;
+
+        WriteLn('>>>> dx: ',dx,', dy: ', dy);
+      end;
+end;
+
 procedure CheckCollisions;
 var i,j:Integer;
     delta: Integer;
@@ -189,6 +209,7 @@ begin
              (projectiles[j].Coord.Y <= invaders[i].Coord.Y + 40) then
           begin
             WriteLn('px: ',projectiles[j].Coord.X,', py: ',projectiles[j].Coord.Y,', ix:',invaders[i].Coord.X,', iy:', invaders[i].Coord.Y, ', d:', delta, ',bs:',BLOCK_SIZE_X*8);
+            CheckCollisionsInInvader(invaders[i], projectiles[j]);
             InvaderDraw.InvaderDrawFrames(projectiles[j].Coord.X, projectiles[j].Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, projectiles[j].Frames, 0, 0);
             Delete(projectiles,j,1); 
           end;
