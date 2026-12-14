@@ -16,7 +16,7 @@ const
   SAFE_BOTTOM = SCREEN_HEIGHT - BLOCK_SIZE_Y * 10;
 
   INVADER_START_SPEED = 5; {Pixels pro second}
-  PROJECTILE_SPEED = 10;
+  PROJECTILE_SPEED = 5;
 
   INVADER_ROWS = 6;
   INVADER_COLS = 10;
@@ -176,35 +176,58 @@ begin
   Present;
 end;
 
-procedure CheckCollisionsInInvader(invader,projectile: TInvader);
+function CheckCollisionsInInvader(invader,projectile: TInvader): Boolean;
 var
   i,j: Integer;
   x,y: Integer;
   dx,dy: Integer;
+  hit: boolean = false;
 begin
-  for i:=0 to High(invader.Frames[frame]) do
-    for j:=0 to High(invader.Frames[frame][i]) do
-      if (invader.Frames[frame][i][j] > 0) then
+  for i:=High(invader.Mask) downto 0 do
+    begin
+    for j:=0 to High(invader.Mask[i]) do
+      if (invader.Mask[i][j] > 0) then
       begin
         x:= invader.Coord.X + j*BLOCK_SIZE_X;
         y:= invader.Coord.Y + i*BLOCK_SIZE_Y;
 
         dx:= x+BLOCK_SIZE_X - projectile.Coord.X;
-        dy:= y+BLOCK_SIZE_Y - projectile.Coord.Y;
+        dy:= y + BLOCK_SIZE_Y - projectile.Coord.Y;
 
-        WriteLn('>>>> dx: ',dx,', dy: ', dy);
+        hit := (dx>0) and (dx<=BLOCK_SIZE_X) and (dy >= 0); 
+        if hit then 
+        begin
+          WriteLn('dy: ',dy);
+          break;
+        end;  
       end;
+      if hit then Break;
+    end;
+
+    CheckCollisionsInInvader := hit;
 end;
 
 procedure CheckCollisions;
 var i,j:Integer;
     delta: Integer;
+    hit: Boolean = false;
 begin
   for i:=0 to High(invaders) do
     for j:=0 to High(projectiles) do
       begin
         delta := projectiles[j].Coord.X - invaders[i].Coord.X;
-          if (delta < BLOCK_SIZE_X*10) and
+        if (delta < BLOCK_SIZE_X * Length(invaders[i].Mask[0])) and
+           (delta >= 0) then
+         begin
+           hit := CheckCollisionsInInvader(invaders[i], projectiles[j]);
+           if hit then 
+           begin
+             WriteLn('it"s a hit');
+             InvaderDraw.InvaderDrawFrames(projectiles[j].Coord.X, projectiles[j].Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, projectiles[j].Frames, 0, 0);
+             Delete(projectiles,j,1);
+           end;
+         end;
+        {  if (delta < BLOCK_SIZE_X*10) and
              (delta >= 0) and 
              (projectiles[j].Coord.Y <= invaders[i].Coord.Y + 40) then
           begin
@@ -213,6 +236,7 @@ begin
             InvaderDraw.InvaderDrawFrames(projectiles[j].Coord.X, projectiles[j].Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, projectiles[j].Frames, 0, 0);
             Delete(projectiles,j,1); 
           end;
+          }
       end;
 end;
 
@@ -252,7 +276,7 @@ begin
     end;
 
     Inc(projectileAccu);
-    if (projectileAccu > 5) then
+    if (projectileAccu > 2) then
     begin
       projectileAccu := 0;
       ProjectilesStep;
