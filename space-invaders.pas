@@ -14,11 +14,12 @@ const
   BLOCK_SIZE_Y = 2;
 
   SAFE_LEFT   = BLOCK_SIZE_X * 20;
-  SAFE_RIGHT  = SCREEN_WIDTH - BLOCK_SIZE_X * 30;
+  SAFE_RIGHT  = SCREEN_WIDTH - BLOCK_SIZE_X * 20;
   SAFE_TOP    = BLOCK_SIZE_Y * 10;
   SAFE_BOTTOM = SCREEN_HEIGHT - BLOCK_SIZE_Y * 10;
 
-  X_COL_DISTANCE = 17;
+  X_COL_DISTANCE = 7;
+  Y_ROW_DISTANCE = 10;
 
   INVADER_START_SPEED = 5; {Pixels pro second}
   PROJECTILE_SPEED = 5;
@@ -53,6 +54,10 @@ begin
   Line(margin, margin, SCREEN_WIDTH-margin, margin);
   Line(margin, SCREEN_HEIGHT-margin, SCREEN_WIDTH-margin, SCREEN_HEIGHT-margin);
   Line(SCREEN_WIDTH-margin, margin, SCREEN_WIDTH-margin, SCREEN_HEIGHT-margin);
+
+  SetColor(Yellow);
+  Line(SAFE_LEFT, margin+2, SAFE_LEFT, SCREEN_HEIGHT-margin-2);
+  Line(SAFE_RIGHT, margin+2, SAFE_RIGHT, SCREEN_HEIGHT-margin-2);
 end;
 
 function NextFrame(frame:Integer):Integer;
@@ -71,13 +76,15 @@ begin
   InvaderDraw.InvaderDrawFrames(invader.Coord.X, invader.Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, invader.Frames, frame, invader.Color);
 
   InvaderStep := invader.Coord;
+  
+
 end;
 
 procedure InvadersStep();
 var
   i,j: Integer;
 begin
-  if (start_x + invader_speed < SAFE_LEFT) or (end_x + invader_speed >= SAFE_RIGHT) then
+  if (start_x + invader_speed < SAFE_LEFT) or (end_x + invader_speed > SAFE_RIGHT) then
     invader_speed := -1 * invader_speed;
 
    start_x := start_x + invader_speed;
@@ -105,7 +112,7 @@ begin
     begin
       result[i] := CreateInvader(invader_types[i], invader_colors[i]);
       result[i].Coord.X := x;
-      result[i].Coord.Y := SAFE_TOP * (i*2+1) + 10;
+      result[i].Coord.Y := SAFE_TOP * (i*2+1) + Y_ROW_DISTANCE;
     end;
 
     InitInvadersColumn := result;
@@ -121,9 +128,8 @@ begin
 
   for i:=0 to INVADER_COLS-1 do
   begin
-    x:= SAFE_LEFT + X_COL_DISTANCE * (i*2+1);
+    x:= SAFE_LEFT + (11 * (BLOCK_SIZE_X + 1) + X_COL_DISTANCE)*i;
     invaders[i] := InitInvadersColumn(x);
-    WriteLn('col: ',i,' ,x:',x);
   end;
 end;
 
@@ -183,7 +189,7 @@ begin
 
   Present;
 end;
-{
+
 function CheckCollisionsInInvader(invader,projectile: TInvader): Boolean;
 var
   i,j: Integer;
@@ -217,10 +223,22 @@ end;
 
 procedure CheckCollisions;
 var i,j:Integer;
-    delta: Integer;
+    delta,row_x: Integer;
     hit: Boolean = false;
-begin
-  for i:=0 to High(invaders) do
+begin 
+  for i:=0 to High(projectiles) do
+    begin
+      delta := projectiles[i].Coord.X - start_x;
+      if (delta < 0) or (projectiles[i].Coord.Y > end_x) then break;
+
+
+      row_x := delta div 32;
+      WriteLn('row_x:', row_x);
+
+    end;
+
+
+  {for i:=0 to High(invaders) do
     for j:=0 to High(projectiles) do
       begin
         delta := projectiles[j].Coord.X - invaders[i].Coord.X;
@@ -235,18 +253,15 @@ begin
              Delete(projectiles,j,1);
            end;
          end;
-      end;
+      end;}
 end;
-}
+
 
 
 begin
 
   invaderAccu := 0;
   projectileAccu := 0;
-
-  start_x := SAFE_LEFT + 17;
-  end_x   := start_x + INVADER_COLS * 32;
 
   gameRunning := True;
 
@@ -262,7 +277,10 @@ begin
 
   keys := GetKeyboardState;
   spaceDown := false;
-   
+  
+  start_x := invaders[0,0].Coord.X; 
+  end_x   := invaders[0, High(invaders[0])].Coord.X + 11 * INVADER_COLS * (BLOCK_SIZE_X + 1) + X_COL_DISTANCE * (INVADER_COLS-1);
+
   while gameRunning do
   begin
     Delay(20);
@@ -280,7 +298,7 @@ begin
       projectileAccu := 0;
       SetAutoPresent(false);
       ProjectilesStep;
-      {CheckCollisions;}
+      CheckCollisions;
     end;
 
     PumpEvents;
