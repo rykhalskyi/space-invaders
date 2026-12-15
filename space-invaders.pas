@@ -3,6 +3,9 @@ program SpaceInvaders;
 uses
   Crt, PiGraph, InvadersFactory, InvaderDraw;
 
+type  
+  TInvaderColumn = array of TInvader;
+
 const
   SCREEN_WIDTH = 640;
   SCREEN_HEIGHT = 480;
@@ -15,6 +18,8 @@ const
   SAFE_TOP    = BLOCK_SIZE_Y * 10;
   SAFE_BOTTOM = SCREEN_HEIGHT - BLOCK_SIZE_Y * 10;
 
+  X_COL_DISTANCE = 17;
+
   INVADER_START_SPEED = 5; {Pixels pro second}
   PROJECTILE_SPEED = 5;
 
@@ -22,7 +27,7 @@ const
   INVADER_COLS = 10;
 
 var
-   invaders: array of TInvader;
+   invaders: array of TInvaderColumn;
    spaceShip: TInvader;
    projectiles: array of TInvader;
 
@@ -70,7 +75,7 @@ end;
 
 procedure InvadersStep();
 var
-  i: Integer;
+  i,j: Integer;
 begin
   if (start_x + invader_speed < SAFE_LEFT) or (end_x + invader_speed >= SAFE_RIGHT) then
     invader_speed := -1 * invader_speed;
@@ -79,43 +84,46 @@ begin
    end_x   := end_x + invader_speed;
 
   for i:=0 to High(invaders) do
-    invaders[i].Coord := InvaderStep(invaders[i]);
+    for j:=0 to High(invaders[i]) do
+      invaders[i,j].Coord := InvaderStep(invaders[i,j]);
 
   frame := NextFrame(frame);
   Present;
 end;
 
-procedure InitInvadersRow(index,x: Integer);
+function InitInvadersColumn(x: Integer): TInvaderColumn;
+const
+  invader_types: array of InvadersFactory.Invaders = (One, Two, Three, Four, Five, Six);
+  invader_colors: array of Integer = (Green, Red, Yellow, Blue, Cyan, Magenta);
 var
-  i,y: Integer;
+  i: Integer;
+  result: array of TInvader;
 begin
+  SetLength(result, INVADER_ROWS);
 
-  invaders[index] := CreateInvader(InvadersFactory.Invaders.One, Green);
-  invaders[index + 1] := CreateInvader(InvadersFactory.Invaders.Two, Red);
-  invaders[index + 2] := CreateInvader(InvadersFactory.Invaders.Three, Yellow);
-  invaders[index + 3] := CreateInvader(InvadersFactory.Invaders.Four, Blue);
-  invaders[index + 4] := CreateInvader(InvadersFactory.Invaders.Five, Cyan);
-  invaders[index + 5] := CreateInvader(InvadersFactory.Invaders.Six, Magenta);
-
-  y := 0;
-  for i:=index to index+INVADER_ROWS-1 do
+  for i:=0 to INVADER_ROWS-1 do
     begin
-     invaders[i].Coord.X := x;
-     invaders[i].Coord.Y := SAFE_TOP * (y*2+1) + 10;
-     Inc(y);
+      result[i] := CreateInvader(invader_types[i], invader_colors[i]);
+      result[i].Coord.X := x;
+      result[i].Coord.Y := SAFE_TOP * (i*2+1) + 10;
     end;
+
+    InitInvadersColumn := result;
 end;
 
 procedure InitInvaders;
 var
   i: Integer;
+  x: Integer;
 begin
 
-  SetLength(invaders,INVADER_ROWS * INVADER_COLS);
+  SetLength(invaders,INVADER_COLS);
 
   for i:=0 to INVADER_COLS-1 do
   begin
-     InitInvadersRow(i*6, SAFE_LEFT + 17*(i*2+1));
+    x:= SAFE_LEFT + X_COL_DISTANCE * (i*2+1);
+    invaders[i] := InitInvadersColumn(x);
+    WriteLn('col: ',i,' ,x:',x);
   end;
 end;
 
@@ -175,7 +183,7 @@ begin
 
   Present;
 end;
-
+{
 function CheckCollisionsInInvader(invader,projectile: TInvader): Boolean;
 var
   i,j: Integer;
@@ -227,18 +235,9 @@ begin
              Delete(projectiles,j,1);
            end;
          end;
-        {  if (delta < BLOCK_SIZE_X*10) and
-             (delta >= 0) and 
-             (projectiles[j].Coord.Y <= invaders[i].Coord.Y + 40) then
-          begin
-            WriteLn('px: ',projectiles[j].Coord.X,', py: ',projectiles[j].Coord.Y,', ix:',invaders[i].Coord.X,', iy:', invaders[i].Coord.Y, ', d:', delta, ',bs:',BLOCK_SIZE_X*8);
-            CheckCollisionsInInvader(invaders[i], projectiles[j]);
-            InvaderDraw.InvaderDrawFrames(projectiles[j].Coord.X, projectiles[j].Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, projectiles[j].Frames, 0, 0);
-            Delete(projectiles,j,1); 
-          end;
-          }
       end;
 end;
+}
 
 
 begin
@@ -279,8 +278,9 @@ begin
     if (projectileAccu > 2) then
     begin
       projectileAccu := 0;
+      SetAutoPresent(false);
       ProjectilesStep;
-      CheckCollisions;
+      {CheckCollisions;}
     end;
 
     PumpEvents;
