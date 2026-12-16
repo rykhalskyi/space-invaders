@@ -5,15 +5,15 @@ interface
 uses
   PiGraph, InvadersFactory;
 
-procedure InvaderDrawFrames(x,y: Integer; size_x,size_y:Integer; invader:InvaderFrames; frame:Integer; color:Integer);
-procedure InvaderDrawR(invader: TInvader; size_x,size_y:Integer; frame:Integer);
+procedure InvaderDraw(invader: TInvader; size_x,size_y:Integer; frame:Integer);
+procedure InvaderHide(invader:TInvader; size_x,size_y:Integer; frame:Integer);
 
 implementation
 
 const
   LINE_WIDTH=1;
 
-procedure InvaderDraw(x,y:Integer; size_x,size_y:Integer; invader:InvaderMatrix; color:Integer);
+procedure InvaderDrawMatrix(x,y:Integer; size_x,size_y:Integer; invader, mask:InvaderMatrix; color:Integer);
 var
   i,j: Integer;
   cur_x,cur_y: Integer;
@@ -26,7 +26,6 @@ begin
 
   cur_x := x;
 
-  // Draw the rotated matrix without actually rotating it
   for i := 0 to cols-1 do
   begin
     cur_y := y;
@@ -36,7 +35,7 @@ begin
       SetColor(0);
       SetBkColor(0);
 
-      if invader[j, cols-1-i] > 0 then
+      if (invader[j, cols-1-i] > 0) and (mask[j, cols-1-i] > 0) then
       begin
         SetColor(color);
         SetBkColor(color);
@@ -52,16 +51,22 @@ begin
   end;
 end;
 
-procedure InvaderDrawFrames(x,y: Integer; size_x,size_y:Integer; invader:InvaderFrames; frame:Integer; color:Integer);
+procedure InvaderDrawFrames(invader:TInvader; size_x,size_y:Integer; frame:Integer; color:Integer);
 begin
-  if frame > High(invader) then
-    frame := High(invader);
+  if frame > High(invader.Frames) then
+    frame := High(invader.Frames);
 
-  InvaderDraw(x,y,size_x,size_y, invader[frame], color);
+  InvaderDrawMatrix(invader.Coord.X, invader.Coord.Y, size_x,size_y, invader.Frames[frame], invader.Mask, color);
 end;
 
-procedure InvaderDrawR(invader:TInvader; size_x,size_y:Integer; frame:Integer);
+procedure InvaderDraw(invader:TInvader; size_x,size_y:Integer; frame:Integer);
 begin
-  InvaderDrawFrames(invader.Coord.X, invader.Coord.Y, size_x, size_y, invader.Frames, frame, invader.Color); 
+  InvaderDrawFrames(invader, size_x, size_y, frame, invader.Color); 
 end;
+
+procedure InvaderHide(invader:TInvader; size_x,size_y:Integer; frame:Integer);
+begin
+  InvaderDrawFrames(invader, size_x, size_y, frame, 0); 
+end;
+
 end.

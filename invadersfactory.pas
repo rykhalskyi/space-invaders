@@ -13,6 +13,7 @@ type
   InvaderFrames = array of InvaderMatrix;
   TInvader = record
     Frames: InvaderFrames;
+    Mask:  InvaderMatrix;
     Coord: TPoint;
     Color: Integer;
   end;
@@ -201,12 +202,29 @@ begin
    end;
 end;
 
+function CreateMask(n,m:Integer): InvaderMatrix;
+var 
+  result: InvaderMatrix;
+  i,j: Integer;
+begin
+  SetLength(result, n);
+  for i:=0 to n-1 do
+  begin
+    SetLength(result[i], m);
+    for j:=0 to m-1 do
+      result[i,j] := 1;
+  end;
+
+  CreateMask := result;
+end;
+
 function CreateSpaceShip: TInvader;
 var
   result: TInvader;
 begin
   SetLength(result.Frames,1);
   result.Frames[0] := SpaceShipMatrix;
+  result.Mask := CreateMask(Length(result.Frames[0]),Length(result.Frames[0][0]));
 
   CreateSpaceShip := result;
 end;
@@ -216,6 +234,7 @@ var
   result: TInvader;
 begin
   result.Frames := CreateFrames(invader_type);
+  result.Mask := CreateMask(Length(result.Frames[0]),Length(result.Frames[0][0]));
   result.Color  := color;
   CreateInvader := result;
 end;
@@ -229,6 +248,8 @@ begin
   result.color := color;
   SetLength(result.Frames,1);
   result.Frames[0] := ProjectileMatrix;
+  result.Mask := CreateMask(Length(result.Frames[0]),Length(result.Frames[0][0]));
+
 
   CreateProjectile := result;
 end;
