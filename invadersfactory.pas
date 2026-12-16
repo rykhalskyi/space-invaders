@@ -224,6 +224,7 @@ var
 begin
   SetLength(result.Frames,1);
   result.Frames[0] := SpaceShipMatrix;
+  result.Mask := CreateMask(Length(result.Frames[0]),Length(result.Frames[0][0]));
 
   CreateSpaceShip := result;
 end;
@@ -247,6 +248,8 @@ begin
   result.color := color;
   SetLength(result.Frames,1);
   result.Frames[0] := ProjectileMatrix;
+  result.Mask := CreateMask(Length(result.Frames[0]),Length(result.Frames[0][0]));
+
 
   CreateProjectile := result;
 end;

@@ -18,7 +18,7 @@ const
   SAFE_TOP    = BLOCK_SIZE_Y * 10;
   SAFE_BOTTOM = SCREEN_HEIGHT - BLOCK_SIZE_Y * 10;
 
-  X_COL_DISTANCE = 7;
+  X_COL_DISTANCE = 8;
   Y_ROW_DISTANCE = 10;
 
   INVADER_START_SPEED = 5; {Pixels pro second}
@@ -26,6 +26,9 @@ const
 
   INVADER_ROWS = 6;
   INVADER_COLS = 10;
+
+  INVADER_COL_WIDTH = 11 * (BLOCK_SIZE_X + 1); {11 is the widest invador }
+  BLAST_RADIUS = 2;
 
 var
    invaders: array of TInvaderColumn;
@@ -71,9 +74,9 @@ end;
 
 function InvaderStep(invader: TInvader): Tpoint;
 begin
-  InvaderDraw.InvaderDrawFrames(invader.Coord.X, invader.Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, invader.Frames, frame, 0);
+  InvaderDraw.InvaderHide(invader, BLOCK_SIZE_X, BLOCK_SIZE_Y, frame);
   invader.Coord.X := invader.Coord.X + invader_speed;
-  InvaderDraw.InvaderDrawFrames(invader.Coord.X, invader.Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, invader.Frames, frame, invader.Color);
+  InvaderDraw.InvaderDraw(invader, BLOCK_SIZE_X, BLOCK_SIZE_Y, frame);
 
   InvaderStep := invader.Coord;
   
@@ -135,7 +138,7 @@ end;
 
 procedure DrawSpaceShip;
 begin
-    InvaderDraw.InvaderDrawR(spaceShip, BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
+    InvaderDraw.InvaderDraw(spaceShip, BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
 end;
 
 procedure MoveSpaceShip(delta_x: Integer);
@@ -177,17 +180,39 @@ var
 begin
   for i:=0 to High(projectiles) do
     begin
-      InvaderDraw.InvaderDrawFrames(projectiles[i].Coord.X, projectiles[i].Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, projectiles[i].Frames, 0, 0);
+      InvaderDraw.InvaderHide(projectiles[i], BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
 
       projectiles[i].Coord.Y := projectiles[i].Coord.Y - PROJECTILE_SPEED;
 
       if (projectiles[i].Coord.Y < SAFE_TOP) then
         Delete(projectiles, i, 1)
       else
-        InvaderDraw.InvaderDrawFrames(projectiles[i].Coord.X, projectiles[i].Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, projectiles[i].Frames, 0, Green);
+        InvaderDraw.InvaderDraw(projectiles[i], BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
     end;
 
   Present;
+end;
+
+function DestroyMask(x,y:Integer; mask: InvaderMatrix): InvaderMatrix;
+var
+  i,j: Integer;
+  startx, starty, endx, endy: Integer;
+begin
+  startx := x - BLAST_RADIUS;
+  endx   := x + BLAST_RADIUS;
+  starty := y - BLAST_RADIUS;
+  endy   := y + BLAST_RADIUS;
+
+  if startx < 0 then startx := 0;
+  if starty < 0 then starty := 0;
+  if endx > High(mask[0]) then endx:= High(mask[0]);
+  if endy > High(mask) then endy := High(mask);
+
+  for i:=starty to endy do
+    for j:=startx to endx do
+      mask[i,j]:=0;
+
+  DestroyMask := mask;
 end;
 
 function CheckCollisionsInInvader(invader,projectile: TInvader): Boolean;
@@ -197,23 +222,24 @@ var
   dx,dy: Integer;
   hit: boolean = false;
 begin
+  WriteLn('Check invader ', High(invader.Mask), ', ', High(invader.Mask[0]));
   for i:=High(invader.Mask) downto 0 do
     begin
     for j:=0 to High(invader.Mask[i]) do
       if (invader.Mask[i][j] > 0) then
       begin
-        x:= invader.Coord.X + j*BLOCK_SIZE_X;
-        y:= invader.Coord.Y + i*BLOCK_SIZE_Y;
+        x:= invader.Coord.X + i * (BLOCK_SIZE_X + 1);
+        y:= invader.Coord.Y + j * (BLOCK_SIZE_Y + 1);
 
-        dx:= x+BLOCK_SIZE_X - projectile.Coord.X;
-        dy:= y + BLOCK_SIZE_Y - projectile.Coord.Y;
+        dx:= x + BLOCK_SIZE_X + 1 - projectile.Coord.X;
+        dy:= y + BLOCK_SIZE_Y + 1 - projectile.Coord.Y;
 
         hit := (dx>0) and (dx<=BLOCK_SIZE_X) and (dy >= 0); 
-        if hit then 
-        begin
-          WriteLn('dy: ',dy);
-          break;
-        end;  
+        if hit then
+          begin
+            invader.Mask := DestroyMask(j,i,invader.Mask);
+            break;
+          end;  
       end;
       if hit then Break;
     end;
@@ -223,38 +249,43 @@ end;
 
 procedure CheckCollisions;
 var i,j:Integer;
-    delta,row_x: Integer;
+    delta,col: Integer;
     hit: Boolean = false;
+    endy: Integer;
 begin 
   for i:=0 to High(projectiles) do
     begin
       delta := projectiles[i].Coord.X - start_x;
-      if (delta < 0) or (projectiles[i].Coord.Y > end_x) then break;
+      if (delta < 0) or (projectiles[i].Coord.X > end_x) then break;
 
+      col := delta div (INVADER_COL_WIDTH + X_COL_DISTANCE);
+      
+      for j:=High(invaders[col]) downto 0 do
+        begin
+          endy := invaders[col,j].Coord.Y + High(invaders[col,j].Mask) * (BLOCK_SIZE_Y + 1);
+          if (projectiles[i].Coord.Y >= invaders[col,j].Coord.Y) and (projectiles[i].Coord.Y < endY) then 
+          begin
+            WriteLn('Invader CHECK. Col:',col,', row:',j);
+            hit:= CheckCollisionsInInvader(invaders[col,j], projectiles[i]);
+            if hit then 
+            begin
+              WriteLn('Invader HIT. Col:',col,', row:',j);
+              break;
+            end;
+          end;  
+        end;
 
-      row_x := delta div 32;
-      WriteLn('row_x:', row_x);
+      if hit then 
+      begin
+        InvaderDraw.InvaderHide(projectiles[i], BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
+        Delete(projectiles,i,1);
 
+        break;
+      end;
+     
     end;
 
-
-  {for i:=0 to High(invaders) do
-    for j:=0 to High(projectiles) do
-      begin
-        delta := projectiles[j].Coord.X - invaders[i].Coord.X;
-        if (delta < BLOCK_SIZE_X * Length(invaders[i].Mask[0])) and
-           (delta >= 0) then
-         begin
-           hit := CheckCollisionsInInvader(invaders[i], projectiles[j]);
-           if hit then 
-           begin
-             WriteLn('it"s a hit');
-             InvaderDraw.InvaderDrawFrames(projectiles[j].Coord.X, projectiles[j].Coord.Y, BLOCK_SIZE_X, BLOCK_SIZE_Y, projectiles[j].Frames, 0, 0);
-             Delete(projectiles,j,1);
-           end;
-         end;
-      end;}
-end;
+  end;
 
 
 
@@ -279,7 +310,7 @@ begin
   spaceDown := false;
   
   start_x := invaders[0,0].Coord.X; 
-  end_x   := invaders[0, High(invaders[0])].Coord.X + 11 * INVADER_COLS * (BLOCK_SIZE_X + 1) + X_COL_DISTANCE * (INVADER_COLS-1);
+  end_x   := invaders[0, High(invaders[0])].Coord.X + INVADER_COLS * INVADER_COL_WIDTH + X_COL_DISTANCE * (INVADER_COLS-1);
 
   while gameRunning do
   begin
