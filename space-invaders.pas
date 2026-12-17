@@ -21,14 +21,14 @@ const
   X_COL_DISTANCE = 8;
   Y_ROW_DISTANCE = 10;
 
-  INVADER_START_SPEED = 0; {Pixels pro second}
+  INVADER_START_SPEED = 5; {Pixels pro second}
   PROJECTILE_SPEED = 5;
 
   INVADER_ROWS = 6;
   INVADER_COLS = 10;
 
   INVADER_COL_WIDTH = 11 * (BLOCK_SIZE_X + 1); {11 is the widest invador }
-  BLAST_RADIUS = 2;
+  BLAST_RADIUS = 3;
 
 var
    invaders: array of TInvaderColumn;
