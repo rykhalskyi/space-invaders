@@ -21,14 +21,14 @@ const
   X_COL_DISTANCE = 8;
   Y_ROW_DISTANCE = 10;
 
-  INVADER_START_SPEED = 5; {Pixels pro second}
+  INVADER_START_SPEED = 5;
   PROJECTILE_SPEED = 5;
 
   INVADER_ROWS = 6;
   INVADER_COLS = 10;
 
   INVADER_COL_WIDTH = 11 * (BLOCK_SIZE_X + 1); {11 is the widest invador }
-  BLAST_RADIUS = 3;
+  BLAST_RADIUS = 4;
 
 var
    invaders: array of TInvaderColumn;
@@ -101,6 +101,7 @@ begin
   Present;
 end;
 
+// Initialization
 function InitInvadersColumn(x: Integer): TInvaderColumn;
 const
   invader_types: array of InvadersFactory.Invaders = (One, Two, Three, Four, Five, Six);
@@ -136,6 +137,7 @@ begin
   end;
 end;
 
+// Spaceship
 procedure DrawSpaceShip;
 begin
     InvaderDraw.InvaderDraw(spaceShip, BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
@@ -193,15 +195,37 @@ begin
   Present;
 end;
 
+//Collison and destroy
+
 function DestroyMask(x,y:Integer; mask: InvaderMatrix): InvaderMatrix;
 var
   i,j: Integer;
+  di,dj: Integer;
+  neighbors: Integer;
 begin
   
   for i:= 0 to High(mask) do
     for j:=0 to High(mask[i]) do
       if (j-x)*(j-x)+(i-y)*(i-y) <= BLAST_RADIUS*BLAST_RADIUS then
         mask[i,j]:=0;
+  
+      {Clean leftovers. dont work as expeced yet}
+  for i:=0 to High(mask) do
+    for j:=0 to High(mask[i]) do
+      begin
+        neighbors := 0;
+
+        for di:= -1 to 1 do
+          for dj:= -1 to 1 do
+            if not ((di = 0) and (dj = 0)) and 
+               (i + di >= 0) and (j + dj >= 0) and
+               (i + di <= High(mask)) and (j+dj <= High(mask[i])) and 
+               (mask[i+di,j+dj] > 0) then
+                 Inc(neighbors);
+
+         if neighbors < 2 then 
+          mask[i,j]:= 0;
+      end;
 
   DestroyMask := mask;
 end;
@@ -261,10 +285,7 @@ begin
 
         break;
       end;
-
-             
     end;
-
   end;
 
 
