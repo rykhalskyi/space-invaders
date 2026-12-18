@@ -24,6 +24,9 @@ const
   INVADER_START_SPEED = 5;
   PROJECTILE_SPEED = 5;
 
+  INVADERS_PHASE = 2;
+  INVADERS_VERTICAL_STEP = 10;
+
   INVADER_ROWS = 6;
   INVADER_COLS = 10;
 
@@ -44,6 +47,10 @@ var
    invaderAccu, projectileAccu: Integer;
 
    spaceDown: Boolean;
+   
+   invaders_phase_cnt: Integer;
+
+   shift_Y: Boolean;
 
 procedure DrawBorder(margin:Integer; color:Integer);
 begin
@@ -76,11 +83,11 @@ function InvaderStep(invader: TInvader): Tpoint;
 begin
   InvaderDraw.InvaderHide(invader, BLOCK_SIZE_X, BLOCK_SIZE_Y, frame);
   invader.Coord.X := invader.Coord.X + invader_speed;
+  if shift_Y then
+    invader.Coord.Y := invader.Coord.Y + INVADERS_VERTICAL_STEP;
   InvaderDraw.InvaderDraw(invader, BLOCK_SIZE_X, BLOCK_SIZE_Y, frame);
 
   InvaderStep := invader.Coord;
-  
-
 end;
 
 procedure InvadersStep();
@@ -88,7 +95,19 @@ var
   i,j: Integer;
 begin
   if (start_x + invader_speed < SAFE_LEFT) or (end_x + invader_speed > SAFE_RIGHT) then
-    invader_speed := -1 * invader_speed;
+    begin
+      invader_speed := -1 * invader_speed;
+      Inc(invaders_phase_cnt);
+      if (invaders_phase_cnt > INVADERS_PHASE) then
+        begin
+          invaders_phase_cnt := 0;
+          shift_Y := true;
+          if invader_speed > 0 then
+              invader_speed := invader_speed + 3
+          else
+              invader_speed := invader_speed - 3;
+        end;
+    end;
 
    start_x := start_x + invader_speed;
    end_x   := end_x + invader_speed;
@@ -99,6 +118,7 @@ begin
 
   frame := NextFrame(frame);
   Present;
+  shift_Y := false;
 end;
 
 // Initialization
