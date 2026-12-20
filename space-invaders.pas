@@ -139,7 +139,7 @@ begin
       result[i].Coord.Y := SAFE_TOP * (i*2+1) + Y_ROW_DISTANCE;
     end;
 
-    InitInvadersColumn := result;
+  InitInvadersColumn := result;
 end;
 
 procedure InitInvaders;
@@ -160,7 +160,7 @@ end;
 // Spaceship
 procedure DrawSpaceShip;
 begin
-    InvaderDraw.InvaderDraw(spaceShip, BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
+  InvaderDraw.InvaderDraw(spaceShip, BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
 end;
 
 procedure MoveSpaceShip(delta_x: Integer);
@@ -215,7 +215,7 @@ begin
   Present;
 end;
 
-//Collison and destroy
+// Collision and destroy
 
 function DestroyMask(x,y:Integer; mask: InvaderMatrix): InvaderMatrix;
 var
@@ -228,8 +228,8 @@ begin
     for j:=0 to High(mask[i]) do
       if (j-x)*(j-x)+(i-y)*(i-y) <= BLAST_RADIUS*BLAST_RADIUS then
         mask[i,j]:=0;
-  
-      {Clean leftovers. dont work as expeced yet}
+
+  {Clean leftovers. dont work as expeced yet}
   for i:=0 to High(mask) do
     for j:=0 to High(mask[i]) do
       begin
@@ -243,7 +243,7 @@ begin
                (mask[i+di,j+dj] > 0) then
                  Inc(neighbors);
 
-         if neighbors < 2 then 
+        if neighbors < 2 then
           mask[i,j]:= 0;
       end;
 
@@ -277,7 +277,7 @@ begin
 end;
 
 procedure CheckCollisions;
-var i,j:Integer;
+var i,j: Integer;
     delta,col: Integer;
     hit: Boolean = false;
     endy: Integer;
@@ -290,12 +290,12 @@ begin
       col := delta div (INVADER_COL_WIDTH + X_COL_DISTANCE);
       for j:=High(invaders[col]) downto 0 do
         begin
-           endy := invaders[col,j].Coord.Y + High(invaders[col,j].Mask) * (BLOCK_SIZE_Y + 1);
-           if (projectiles[i].Coord.Y >= invaders[col,j].Coord.Y) and (projectiles[i].Coord.Y < endY) then 
-           begin
-             hit := CheckCollisionsInInvader(invaders[col,j], projectiles[i]);
-             break;
-           end;
+          endy := invaders[col,j].Coord.Y + High(invaders[col,j].Mask) * (BLOCK_SIZE_Y + 1);
+          if (projectiles[i].Coord.Y >= invaders[col,j].Coord.Y) and (projectiles[i].Coord.Y < endY) then
+          begin
+            hit := CheckCollisionsInInvader(invaders[col,j], projectiles[i]);
+            break;
+          end;
         end; 
  
       if hit then 
@@ -306,12 +306,49 @@ begin
         break;
       end;
     end;
-  end;
+end;
 
-
-
+procedure HandleInput;
 begin
+  if (keys[41] <> 0) then
+    gameRunning := false;
 
+  if (keys[79] <> 0) then
+    MoveSpaceShip(10);
+
+  if (keys[80] <> 0) then
+    MoveSpaceShip(-10);
+
+  if (keys[44] <> 0) and not spaceDown then 
+    Fire;
+
+  spaceDown := keys[44] <> 0;  
+end;
+
+procedure StepInvaders;
+begin
+  Inc(invaderAccu);
+  if (invaderAccu > 10) then
+  begin
+    InvadersStep;
+    invaderAccu := 0;
+  end;
+end;
+
+procedure StepProjectiles;
+begin
+  Inc(projectileAccu);
+  if (projectileAccu > 2) then
+  begin
+    projectileAccu := 0;
+    SetAutoPresent(false);
+    ProjectilesStep;
+    CheckCollisions;
+  end;
+end;
+
+procedure InitGame;
+begin
   invaderAccu := 0;
   projectileAccu := 0;
 
@@ -332,41 +369,21 @@ begin
   
   start_x := invaders[0,0].Coord.X; 
   end_x   := invaders[0, High(invaders[0])].Coord.X + INVADER_COLS * INVADER_COL_WIDTH + X_COL_DISTANCE * (INVADER_COLS-1);
+end;
+
+begin
+
+  InitGame;
 
   while gameRunning do
   begin
     Delay(20);
 
-    Inc(invaderAccu);
-    if (invaderAccu > 10) then
-    begin
-      InvadersStep;
-      invaderAccu := 0;
-    end;
-
-    Inc(projectileAccu);
-    if (projectileAccu > 2) then
-    begin
-      projectileAccu := 0;
-      SetAutoPresent(false);
-      ProjectilesStep;
-      CheckCollisions;
-    end;
+    StepInvaders;
+    StepProjectiles;
 
     PumpEvents;
-    if (keys[41] <> 0) then
-      gameRunning := false;
-
-    if (keys[79] <> 0) then
-      MoveSpaceShip(10);
-
-    if (keys[80] <> 0) then
-      MoveSpaceShip(-10);
-
-    if (keys[44] <> 0) and not spaceDown then 
-      Fire;
-
-    spaceDown := keys[44] <> 0;  
+    HandleInput;
   end;
   CloseGraph;
 
