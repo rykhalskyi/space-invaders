@@ -33,17 +33,30 @@ const
   INVADER_COL_WIDTH = 11 * (BLOCK_SIZE_X + 1); {11 is the widest invador }
   BLAST_RADIUS = 4;
 
-var
-   invaders: array of TInvaderColumn;
-   spaceShip: TInvader;
-   projectiles: array of TInvader;
+  { Spaceship }
+  SPACESHIP_SPEED = 10;
+  SPACESHIP_START_OFFSET_Y = 20;
+  SPACESHIP_FIRE_KEY = 44;
 
+  { Keyboard }
+  KEY_ESC = 41;
+  KEY_LEFT = 79;
+  KEY_RIGHT = 80;
+
+  { Timing }
+  FRAME_DELAY_MS = 20;
+  INVADER_ACCU_LIMIT = 10;
+  PROJECTILE_ACCU_LIMIT = 2;
+
+{---- State ----}
+
+{ Game state }
+var
    gameRunning: Boolean;
    keys: PUInt8;
 
    invader_speed: Integer = INVADER_START_SPEED;
    frame: Integer = 0;
-   start_x, end_x: Integer;
    invaderAccu, projectileAccu: Integer;
 
    spaceDown: Boolean;
@@ -51,6 +64,16 @@ var
    invaders_phase_cnt: Integer;
 
    shift_Y: Boolean;
+
+   { Invader field }
+   invaders: array of TInvaderColumn;
+   start_x, end_x: Integer;
+
+   { Spaceship }
+   spaceShip: TInvader;
+
+   { Projectiles }
+   projectiles: array of TInvader;
 
 procedure DrawBorder(margin:Integer; color:Integer);
 begin
@@ -78,6 +101,8 @@ begin
       Dec(frame);
     NextFrame := frame;
 end;
+
+{---- Invader field ----}
 
 function InvaderStep(invader: TInvader): Tpoint;
 begin
@@ -121,7 +146,7 @@ begin
   shift_Y := false;
 end;
 
-// Initialization
+{---- Initialization ----}
 function InitInvadersColumn(x: Integer): TInvaderColumn;
 const
   invader_types: array of InvadersFactory.Invaders = (One, Two, Three, Four, Five, Six);
@@ -157,7 +182,8 @@ begin
   end;
 end;
 
-// Spaceship
+{---- Spaceship ----}
+
 procedure DrawSpaceShip;
 begin
     InvaderDraw.InvaderDraw(spaceShip, BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
@@ -183,9 +209,11 @@ procedure InitSpaceShip;
 begin
   spaceShip := CreateSpaceShip;
   spaceShip.Coord.X := SCREEN_WIDTH div 2;
-  spaceShip.Coord.Y := SAFE_BOTTOM - 20;
+  spaceShip.Coord.Y := SAFE_BOTTOM - SPACESHIP_START_OFFSET_Y;
   spaceShip.Color := Green;
 end;
+
+{---- Projectiles ----}
 
 procedure Fire;
 var 
@@ -215,7 +243,9 @@ begin
   Present;
 end;
 
-//Collison and destroy
+{---- Collisions ----}
+
+{ Removes the blast area and cleans up leftover cells. }
 
 function DestroyMask(x,y:Integer; mask: InvaderMatrix): InvaderMatrix;
 var
@@ -276,11 +306,17 @@ begin
   CheckCollisionsInInvader := hit;
 end;
 
+{ Bottom Y coordinate of the invader mask, in screen pixels. }
+function InvaderExtentY(invader: TInvader): Integer;
+begin
+  InvaderExtentY := invader.Coord.Y + High(invader.Mask) * (BLOCK_SIZE_Y + 1);
+end;
+
 procedure CheckCollisions;
-var i,j:Integer;
-    delta,col: Integer;
-    hit: Boolean = false;
-    endy: Integer;
+var
+  i, j: Integer;
+  delta, col: Integer;
+  hit: Boolean = false;
 begin
   for i:=0 to High(projectiles) do
     begin
@@ -290,8 +326,7 @@ begin
       col := delta div (INVADER_COL_WIDTH + X_COL_DISTANCE);
       for j:=High(invaders[col]) downto 0 do
         begin
-           endy := invaders[col,j].Coord.Y + High(invaders[col,j].Mask) * (BLOCK_SIZE_Y + 1);
-           if (projectiles[i].Coord.Y >= invaders[col,j].Coord.Y) and (projectiles[i].Coord.Y < endY) then 
+           if (projectiles[i].Coord.Y >= invaders[col,j].Coord.Y) and (projectiles[i].Coord.Y < InvaderExtentY(invaders[col,j])) then 
            begin
              hit := CheckCollisionsInInvader(invaders[col,j], projectiles[i]);
              break;
@@ -306,9 +341,55 @@ begin
         break;
       end;
     end;
+end;
+
+{ Initial right edge of the invader field, in screen pixels. }
+function InvaderEndX: Integer;
+begin
+  InvaderEndX := invaders[0, High(invaders[0])].Coord.X + INVADER_COLS * INVADER_COL_WIDTH + X_COL_DISTANCE * (INVADER_COLS-1);
+end;
+
+{---- Main loop ----}
+
+{ Reads the keyboard state; must be called after PumpEvents. }
+procedure HandleInput;
+begin
+  if (keys[KEY_ESC] <> 0) then
+    gameRunning := false;
+
+  if (keys[KEY_LEFT] <> 0) then
+    MoveSpaceShip(SPACESHIP_SPEED);
+
+  if (keys[KEY_RIGHT] <> 0) then
+    MoveSpaceShip(-SPACESHIP_SPEED);
+
+  if (keys[SPACESHIP_FIRE_KEY] <> 0) and not spaceDown then 
+    Fire;
+
+  spaceDown := keys[SPACESHIP_FIRE_KEY] <> 0;  
+end;
+
+{ Advances the invaders and the projectiles according to the accumulators. }
+procedure GameStep;
+begin
+  Delay(FRAME_DELAY_MS);
+
+  Inc(invaderAccu);
+  if (invaderAccu > INVADER_ACCU_LIMIT) then
+  begin
+    InvadersStep;
+    invaderAccu := 0;
   end;
 
-
+  Inc(projectileAccu);
+  if (projectileAccu > PROJECTILE_ACCU_LIMIT) then
+  begin
+    projectileAccu := 0;
+    SetAutoPresent(false);
+    ProjectilesStep;
+    CheckCollisions;
+  end;
+end;
 
 begin
 
@@ -331,42 +412,14 @@ begin
   spaceDown := false;
   
   start_x := invaders[0,0].Coord.X; 
-  end_x   := invaders[0, High(invaders[0])].Coord.X + INVADER_COLS * INVADER_COL_WIDTH + X_COL_DISTANCE * (INVADER_COLS-1);
+  end_x   := InvaderEndX;
 
   while gameRunning do
   begin
-    Delay(20);
-
-    Inc(invaderAccu);
-    if (invaderAccu > 10) then
-    begin
-      InvadersStep;
-      invaderAccu := 0;
-    end;
-
-    Inc(projectileAccu);
-    if (projectileAccu > 2) then
-    begin
-      projectileAccu := 0;
-      SetAutoPresent(false);
-      ProjectilesStep;
-      CheckCollisions;
-    end;
+    GameStep;
 
     PumpEvents;
-    if (keys[41] <> 0) then
-      gameRunning := false;
-
-    if (keys[79] <> 0) then
-      MoveSpaceShip(10);
-
-    if (keys[80] <> 0) then
-      MoveSpaceShip(-10);
-
-    if (keys[44] <> 0) and not spaceDown then 
-      Fire;
-
-    spaceDown := keys[44] <> 0;  
+    HandleInput;
   end;
   CloseGraph;
 
