@@ -3,9 +3,11 @@ program SpaceInvaders;
 uses
   Crt, PiGraph, InvadersFactory, InvaderDraw;
 
+{ Types }
 type  
   TInvaderColumn = array of TInvader;
 
+{ Screen / board }
 const
   SCREEN_WIDTH = 640;
   SCREEN_HEIGHT = 480;
@@ -18,14 +20,9 @@ const
   SAFE_TOP    = BLOCK_SIZE_Y * 10;
   SAFE_BOTTOM = SCREEN_HEIGHT - BLOCK_SIZE_Y * 10;
 
+{ Invader grid }
   X_COL_DISTANCE = 8;
   Y_ROW_DISTANCE = 10;
-
-  INVADER_START_SPEED = 5;
-  PROJECTILE_SPEED = 5;
-
-  INVADERS_PHASE = 2;
-  INVADERS_VERTICAL_STEP = 10;
 
   INVADER_ROWS = 6;
   INVADER_COLS = 10;
@@ -33,6 +30,25 @@ const
   INVADER_COL_WIDTH = 11 * (BLOCK_SIZE_X + 1); {11 is the widest invador }
   BLAST_RADIUS = 4;
 
+{ Timing / speed }
+  INVADER_START_SPEED = 5;
+  PROJECTILE_SPEED = 5;
+
+  INVADERS_PHASE = 2;
+  INVADERS_VERTICAL_STEP = 10;
+
+  INVADER_TICK = 10;
+  PROJECTILE_TICK = 2;
+  FRAME_DELAY = 20;
+  SPACESHIP_STEP = 10;
+
+{ Keyboard codes }
+  KEY_ESC = 41;
+  KEY_LEFT = 79;
+  KEY_RIGHT = 80;
+  KEY_FIRE = 44;
+
+{ Game state }
 var
    invaders: array of TInvaderColumn;
    spaceShip: TInvader;
@@ -52,6 +68,7 @@ var
 
    shift_Y: Boolean;
 
+{ Border }
 procedure DrawBorder(margin:Integer; color:Integer);
 begin
   if (margin < 0) or (margin > 100) then
@@ -70,6 +87,7 @@ begin
   Line(SAFE_RIGHT, margin+2, SAFE_RIGHT, SCREEN_HEIGHT-margin-2);}
 end;
 
+{ Invader grid animation }
 function NextFrame(frame:Integer):Integer;
 begin
    if frame = 0 then
@@ -121,43 +139,42 @@ begin
   shift_Y := false;
 end;
 
-// Initialization
-function InitInvadersColumn(x: Integer): TInvaderColumn;
+{ Invader grid setup }
+function InitInvadersColumn(col_x: Integer): TInvaderColumn;
 const
   invader_types: array of InvadersFactory.Invaders = (One, Two, Three, Four, Five, Six);
   invader_colors: array of Integer = (Green, Red, Yellow, Blue, Cyan, Magenta);
 var
   i: Integer;
-  result: array of TInvader;
+  column: array of TInvader;
 begin
-  SetLength(result, INVADER_ROWS);
+  SetLength(column, INVADER_ROWS);
 
   for i:=0 to INVADER_ROWS-1 do
     begin
-      result[i] := CreateInvader(invader_types[i], invader_colors[i]);
-      result[i].Coord.X := x;
-      result[i].Coord.Y := SAFE_TOP * (i*2+1) + Y_ROW_DISTANCE;
+      column[i] := CreateInvader(invader_types[i], invader_colors[i]);
+      column[i].Coord.X := col_x;
+      column[i].Coord.Y := SAFE_TOP * (i*2+1) + Y_ROW_DISTANCE;
     end;
 
-    InitInvadersColumn := result;
+  InitInvadersColumn := column;
 end;
 
 procedure InitInvaders;
 var
   i: Integer;
-  x: Integer;
+  col_x: Integer;
 begin
-
   SetLength(invaders,INVADER_COLS);
 
   for i:=0 to INVADER_COLS-1 do
   begin
-    x:= SAFE_LEFT + (11 * (BLOCK_SIZE_X + 1) + X_COL_DISTANCE)*i;
-    invaders[i] := InitInvadersColumn(x);
+    col_x := SAFE_LEFT + (11 * (BLOCK_SIZE_X + 1) + X_COL_DISTANCE)*i;
+    invaders[i] := InitInvadersColumn(col_x);
   end;
 end;
 
-// Spaceship
+{ Spaceship }
 procedure DrawSpaceShip;
 begin
     InvaderDraw.InvaderDraw(spaceShip, BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
@@ -187,6 +204,7 @@ begin
   spaceShip.Color := Green;
 end;
 
+{ Projectiles }
 procedure Fire;
 var 
   projectile: TInvader;
@@ -215,7 +233,7 @@ begin
   Present;
 end;
 
-//Collison and destroy
+{ Collisions }
 
 function DestroyMask(x,y:Integer; mask: InvaderMatrix): InvaderMatrix;
 var
@@ -306,12 +324,12 @@ begin
         break;
       end;
     end;
-  end;
+end;
 
 
-
+{ Game setup }
+procedure InitGame;
 begin
-
   invaderAccu := 0;
   projectileAccu := 0;
 
@@ -329,45 +347,59 @@ begin
 
   keys := GetKeyboardState;
   spaceDown := false;
-  
-  start_x := invaders[0,0].Coord.X; 
+
+  start_x := invaders[0,0].Coord.X;
   end_x   := invaders[0, High(invaders[0])].Coord.X + INVADER_COLS * INVADER_COL_WIDTH + X_COL_DISTANCE * (INVADER_COLS-1);
+end;
+
+{ Main loop }
+procedure HandleKeys;
+begin
+  if (keys[KEY_ESC] <> 0) then
+    gameRunning := false;
+
+  if (keys[KEY_LEFT] <> 0) then
+    MoveSpaceShip(SPACESHIP_STEP);
+
+  if (keys[KEY_RIGHT] <> 0) then
+    MoveSpaceShip(-SPACESHIP_STEP);
+
+  if (keys[KEY_FIRE] <> 0) and not spaceDown then
+    Fire;
+
+  spaceDown := keys[KEY_FIRE] <> 0;
+end;
+
+procedure MainLoop;
+begin
+  Delay(FRAME_DELAY);
+
+  Inc(invaderAccu);
+  if (invaderAccu > INVADER_TICK) then
+  begin
+    InvadersStep;
+    invaderAccu := 0;
+  end;
+
+  Inc(projectileAccu);
+  if (projectileAccu > PROJECTILE_TICK) then
+  begin
+    projectileAccu := 0;
+    SetAutoPresent(false);
+    ProjectilesStep;
+    CheckCollisions;
+  end;
+
+  PumpEvents;
+  HandleKeys;
+end;
+
+begin
+  InitGame;
 
   while gameRunning do
-  begin
-    Delay(20);
+    MainLoop;
 
-    Inc(invaderAccu);
-    if (invaderAccu > 10) then
-    begin
-      InvadersStep;
-      invaderAccu := 0;
-    end;
-
-    Inc(projectileAccu);
-    if (projectileAccu > 2) then
-    begin
-      projectileAccu := 0;
-      SetAutoPresent(false);
-      ProjectilesStep;
-      CheckCollisions;
-    end;
-
-    PumpEvents;
-    if (keys[41] <> 0) then
-      gameRunning := false;
-
-    if (keys[79] <> 0) then
-      MoveSpaceShip(10);
-
-    if (keys[80] <> 0) then
-      MoveSpaceShip(-10);
-
-    if (keys[44] <> 0) and not spaceDown then 
-      Fire;
-
-    spaceDown := keys[44] <> 0;  
-  end;
   CloseGraph;
 
 end.
