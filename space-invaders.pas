@@ -33,6 +33,18 @@ const
   INVADER_COL_WIDTH = 11 * (BLOCK_SIZE_X + 1); {11 is the widest invador }
   BLAST_RADIUS = 4;
 
+  BORDER_DEFAULT_MARGIN = 5;
+  BORDER_MAX_MARGIN = 100;
+
+  INVADER_STEP_INTERVAL = 10;
+  PROJECTILE_STEP_INTERVAL = 2;
+  FRAME_DELAY_MS = 20;
+  SHIP_MOVE_DELTA = 10;
+  KEY_ESCAPE = 41;
+  KEY_LEFT = 79;
+  KEY_RIGHT = 80;
+  KEY_FIRE = 44;
+
 var
    invaders: array of TInvaderColumn;
    spaceShip: TInvader;
@@ -54,9 +66,9 @@ var
 
 procedure DrawBorder(margin:Integer; color:Integer);
 begin
-  if (margin < 0) or (margin > 100) then
+  if (margin < 0) or (margin > BORDER_MAX_MARGIN) then
   begin
-    margin := 5;
+    margin := BORDER_DEFAULT_MARGIN;
   end;
 
   SetColor(color);
@@ -128,18 +140,18 @@ const
   invader_colors: array of Integer = (Green, Red, Yellow, Blue, Cyan, Magenta);
 var
   i: Integer;
-  result: array of TInvader;
+  column: array of TInvader;
 begin
-  SetLength(result, INVADER_ROWS);
+  SetLength(column, INVADER_ROWS);
 
   for i:=0 to INVADER_ROWS-1 do
     begin
-      result[i] := CreateInvader(invader_types[i], invader_colors[i]);
-      result[i].Coord.X := x;
-      result[i].Coord.Y := SAFE_TOP * (i*2+1) + Y_ROW_DISTANCE;
+      column[i] := CreateInvader(invader_types[i], invader_colors[i]);
+      column[i].Coord.X := x;
+      column[i].Coord.Y := SAFE_TOP * (i*2+1) + Y_ROW_DISTANCE;
     end;
 
-    InitInvadersColumn := result;
+  InitInvadersColumn := column;
 end;
 
 procedure InitInvaders;
@@ -335,17 +347,17 @@ begin
 
   while gameRunning do
   begin
-    Delay(20);
+    Delay(FRAME_DELAY_MS);
 
     Inc(invaderAccu);
-    if (invaderAccu > 10) then
+    if (invaderAccu > INVADER_STEP_INTERVAL) then
     begin
       InvadersStep;
       invaderAccu := 0;
     end;
 
     Inc(projectileAccu);
-    if (projectileAccu > 2) then
+    if (projectileAccu > PROJECTILE_STEP_INTERVAL) then
     begin
       projectileAccu := 0;
       SetAutoPresent(false);
@@ -354,19 +366,19 @@ begin
     end;
 
     PumpEvents;
-    if (keys[41] <> 0) then
+    if (keys[KEY_ESCAPE] <> 0) then
       gameRunning := false;
 
-    if (keys[79] <> 0) then
-      MoveSpaceShip(10);
+    if (keys[KEY_LEFT] <> 0) then
+      MoveSpaceShip(SHIP_MOVE_DELTA);
 
-    if (keys[80] <> 0) then
-      MoveSpaceShip(-10);
+    if (keys[KEY_RIGHT] <> 0) then
+      MoveSpaceShip(-SHIP_MOVE_DELTA);
 
-    if (keys[44] <> 0) and not spaceDown then 
+    if (keys[KEY_FIRE] <> 0) and not spaceDown then
       Fire;
 
-    spaceDown := keys[44] <> 0;  
+    spaceDown := keys[KEY_FIRE] <> 0;
   end;
   CloseGraph;
 
