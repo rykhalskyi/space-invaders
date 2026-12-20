@@ -4,7 +4,9 @@ uses
   Crt, PiGraph, InvadersFactory, InvaderDraw;
 
 type  
+  { Grid of invaders: one column per entry }
   TInvaderColumn = array of TInvader;
+  TInvaderGrid = array of TInvaderColumn;
 
 const
   SCREEN_WIDTH = 640;
@@ -30,11 +32,15 @@ const
   INVADER_ROWS = 6;
   INVADER_COLS = 10;
 
+  { Invader sprites: one per row, top row first }
+  INVADER_TYPES: array of InvadersFactory.Invaders = (One, Two, Three, Four, Five, Six);
+  INVADER_COLORS: array of Integer = (Green, Red, Yellow, Blue, Cyan, Magenta);
+
   INVADER_COL_WIDTH = 11 * (BLOCK_SIZE_X + 1); {11 is the widest invador }
   BLAST_RADIUS = 4;
 
 var
-   invaders: array of TInvaderColumn;
+   invaders: TInvaderGrid;
    spaceShip: TInvader;
    projectiles: array of TInvader;
 
@@ -72,11 +78,11 @@ end;
 
 function NextFrame(frame:Integer):Integer;
 begin
-   if frame = 0 then
-      Inc(frame)
-    else
-      Dec(frame);
-    NextFrame := frame;
+  if frame = 0 then
+    Inc(frame)
+  else
+    Dec(frame);
+  NextFrame := frame;
 end;
 
 function InvaderStep(invader: TInvader): Tpoint;
@@ -121,25 +127,20 @@ begin
   shift_Y := false;
 end;
 
-// Initialization
+{ Initialization }
 function InitInvadersColumn(x: Integer): TInvaderColumn;
-const
-  invader_types: array of InvadersFactory.Invaders = (One, Two, Three, Four, Five, Six);
-  invader_colors: array of Integer = (Green, Red, Yellow, Blue, Cyan, Magenta);
 var
   i: Integer;
-  result: array of TInvader;
 begin
-  SetLength(result, INVADER_ROWS);
+  SetLength(InitInvadersColumn, INVADER_ROWS);
 
   for i:=0 to INVADER_ROWS-1 do
     begin
-      result[i] := CreateInvader(invader_types[i], invader_colors[i]);
-      result[i].Coord.X := x;
-      result[i].Coord.Y := SAFE_TOP * (i*2+1) + Y_ROW_DISTANCE;
+      InitInvadersColumn[i] := CreateInvader(INVADER_TYPES[i], INVADER_COLORS[i]);
+      InitInvadersColumn[i].Coord.X := x;
+      InitInvadersColumn[i].Coord.Y := SAFE_TOP * (i*2+1) + Y_ROW_DISTANCE;
     end;
 
-    InitInvadersColumn := result;
 end;
 
 procedure InitInvaders;
@@ -152,12 +153,12 @@ begin
 
   for i:=0 to INVADER_COLS-1 do
   begin
-    x:= SAFE_LEFT + (11 * (BLOCK_SIZE_X + 1) + X_COL_DISTANCE)*i;
+    x:= SAFE_LEFT + (INVADER_COL_WIDTH + X_COL_DISTANCE)*i;
     invaders[i] := InitInvadersColumn(x);
   end;
 end;
 
-// Spaceship
+{ Spaceship }
 procedure DrawSpaceShip;
 begin
     InvaderDraw.InvaderDraw(spaceShip, BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
@@ -215,7 +216,7 @@ begin
   Present;
 end;
 
-//Collison and destroy
+{ Collisions and destruction }
 
 function DestroyMask(x,y:Integer; mask: InvaderMatrix): InvaderMatrix;
 var
@@ -308,7 +309,43 @@ begin
     end;
   end;
 
+{ Main loop }
+procedure GameStep;
+begin
+  Inc(invaderAccu);
+  if (invaderAccu > 10) then
+  begin
+    InvadersStep;
+    invaderAccu := 0;
+  end;
 
+  Inc(projectileAccu);
+  if (projectileAccu > 2) then
+  begin
+    projectileAccu := 0;
+    SetAutoPresent(false);
+    ProjectilesStep;
+    CheckCollisions;
+  end;
+end;
+
+procedure HandleInput;
+begin
+  PumpEvents;
+  if (keys[41] <> 0) then
+    gameRunning := false;
+
+  if (keys[79] <> 0) then
+    MoveSpaceShip(10);
+
+  if (keys[80] <> 0) then
+    MoveSpaceShip(-10);
+
+  if (keys[44] <> 0) and not spaceDown then
+    Fire;
+
+  spaceDown := keys[44] <> 0;
+end;
 
 begin
 
@@ -336,37 +373,8 @@ begin
   while gameRunning do
   begin
     Delay(20);
-
-    Inc(invaderAccu);
-    if (invaderAccu > 10) then
-    begin
-      InvadersStep;
-      invaderAccu := 0;
-    end;
-
-    Inc(projectileAccu);
-    if (projectileAccu > 2) then
-    begin
-      projectileAccu := 0;
-      SetAutoPresent(false);
-      ProjectilesStep;
-      CheckCollisions;
-    end;
-
-    PumpEvents;
-    if (keys[41] <> 0) then
-      gameRunning := false;
-
-    if (keys[79] <> 0) then
-      MoveSpaceShip(10);
-
-    if (keys[80] <> 0) then
-      MoveSpaceShip(-10);
-
-    if (keys[44] <> 0) and not spaceDown then 
-      Fire;
-
-    spaceDown := keys[44] <> 0;  
+    GameStep;
+    HandleInput;
   end;
   CloseGraph;
 
