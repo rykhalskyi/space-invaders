@@ -30,9 +30,6 @@ const
 type
   PUInt8 = ^UInt8;
 
-var 
-  QuitRequested: Boolean;
-
 procedure InitGraph(Width, Height: Integer);
 procedure CloseGraph;
 
@@ -52,7 +49,7 @@ function GetMaxY: Integer;
 
 procedure Delay(ms: Integer);
 
-procedure SetAutoPresent(auto: Boolean);
+procedure SetAutoPresent(Auto: Boolean);
 procedure Present;
 
 procedure PumpEvents;
@@ -170,7 +167,7 @@ end;
 
 procedure Present;
 begin
-  if (Renderer = nil) or (Texture = nil) then
+  if (Renderer = nil) or (Texture = nil) or (FB = nil) then
     Exit;
 
   SDL_UpdateTexture(Texture, nil, @FB[0], ScreenWidth * 4);
@@ -181,10 +178,10 @@ end;
 
 procedure InitGraph(Width, Height: Integer);
 begin
+  CloseGraph;
+
   if (Width <= 0) or (Height <= 0) then
     raise Exception.Create('Invalid screen dimensions');
-
-  CloseGraph;
 
   ScreenWidth := Width;
   ScreenHeight := Height;
@@ -288,7 +285,7 @@ begin
   for I := 0 to High(FB) do
     FB[I] := C;
 
-  Present;
+  if AutoPresent then Present;
 end;
 
 procedure PutPixel(X, Y, Color: Integer);
@@ -298,7 +295,7 @@ begin
     Exit;
 
   FB[Y * ScreenWidth + X] := MakeColor(Color);
-  Present;
+  if AutoPresent then Present;
 end;
 
 function GetPixel(X, Y: Integer): Integer;
@@ -359,8 +356,6 @@ begin
       Inc(Y1, SY);
     end;
   end;
-
-  Present;
 end;
 
 procedure Rectangle(X1, Y1, X2, Y2: Integer);
@@ -387,6 +382,10 @@ begin
   if Y1 < 0 then Y1 := 0;
   if X2 >= ScreenWidth then X2 := ScreenWidth - 1;
   if Y2 >= ScreenHeight then Y2 := ScreenHeight - 1;
+
+  // Rectangle is entirely off-screen (or screen is empty): nothing to draw
+  if (X1 > X2) or (Y1 > Y2) then
+    Exit;
 
   // Fill rectangle
   for Y := Y1 to Y2 do
@@ -453,8 +452,6 @@ begin
       D := D + 2 * (DY - DX) + 1;
     end;
   end;
-
-  Present;
 end;
 
 function GetMaxX: Integer;
@@ -469,12 +466,13 @@ end;
 
 procedure Delay(ms: Integer);
 begin
-  SDL_Delay(ms);
+  if ms > 0 then
+    SDL_Delay(LongWord(ms));
 end;
 
-procedure SetAutoPresent(auto: boolean);
+procedure SetAutoPresent(Auto: Boolean);
 begin
-  AutoPresent := auto;
+  AutoPresent := Auto;
 end;
 
 procedure PumpEvents;
