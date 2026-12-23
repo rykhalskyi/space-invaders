@@ -66,9 +66,21 @@ begin
   Line(margin, SCREEN_HEIGHT-margin, SCREEN_WIDTH-margin, SCREEN_HEIGHT-margin);
   Line(SCREEN_WIDTH-margin, margin, SCREEN_WIDTH-margin, SCREEN_HEIGHT-margin);
 
-  {SetColor(Yellow);
-  Line(SAFE_LEFT, margin+2, SAFE_LEFT, SCREEN_HEIGHT-margin-2);
-  Line(SAFE_RIGHT, margin+2, SAFE_RIGHT, SCREEN_HEIGHT-margin-2);}
+end;
+
+procedure DrawGameOver;
+var 
+  i,j: Integer;
+  gameOver: TInvader;
+begin
+  for i:=0 to High(invaders) do 
+    for j:=0 to High(invaders[i]) do
+      InvaderDraw.InvaderHide(invaders[i][j], BLOCK_SIZE_X, BLOCK_SIZE_Y, frame);
+
+  gameOver := CreateGameOver(10,10,Red);
+  InvaderDraw.InvaderDraw(gameOver, BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
+
+  Present;
 end;
 
 function NextFrame(frame:Integer):Integer;
@@ -104,9 +116,9 @@ begin
           invaders_phase_cnt := 0;
           shift_Y := true;
           if invader_speed > 0 then
-              invader_speed := invader_speed + 3
+              invader_speed := invader_speed + 1
           else
-              invader_speed := invader_speed - 3;
+              invader_speed := invader_speed - 1;
         end;
     end;
 
@@ -450,6 +462,10 @@ begin
 
     if IsGameOver then gameRunning := false;
   end;
+
+  {DrawGameOver;
+  Delay(3000);}
+
   CloseGraph;
 
 end.

@@ -21,6 +21,7 @@ type
 function CreateSpaceShip: TInvader;
 function CreateInvader(invader_type:Invaders; color:Integer): TInvader;
 function CreateProjectile(x,y: Integer; color:Integer): TInvader;
+function CreateGameOver(x,y: Integer; color: Integer): TInvader;
 
 implementation
 
@@ -181,6 +182,16 @@ const
    (1)
   );
 
+  GameOverMatrix: InvaderMatrix = (
+    (0,0,1,1,1,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,1,0,0,1,1,1,1,1,0,0,0,0,0,1,1,1,0,0,0,0,1,0,0,0,1,0,0,1,1,1,1,1,0,0,1,1,1,1,0),
+    (0,1,0,0,0,1,0,0,0,0,1,0,1,0,0,0,1,1,0,0,0,1,1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,1,0,0,0,0,0,0,1,0,0,0,1),
+    (1,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,1,0,1,0,1,0,1,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,1,0,0,0,1,0,0,1,0,0,0,0,0,0,1,0,0,0,1),
+    (1,0,0,0,1,1,1,0,0,1,1,1,1,1,0,0,1,0,0,1,0,0,1,0,0,1,1,1,1,1,0,0,0,1,0,0,0,0,0,1,0,0,1,0,0,0,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1),
+    (1,0,0,0,0,0,1,0,0,1,0,0,0,1,0,0,1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,1,0,1,0,0,0,1,0,0,0,0,0,0,1,0,1,0,0),
+    (0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,1,0,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,1,0,1,0,0,0,1,0,0,0,0,0,0,1,0,0,1,0),
+    (0,0,1,1,1,0,0,0,0,1,0,0,0,1,0,0,1,0,0,0,0,0,1,0,0,1,1,1,1,1,0,0,0,0,0,1,1,1,0,0,0,0,0,0,1,0,0,0,0,1,1,1,1,1,0,0,1,0,0,0,1)
+  );
+
 function SetFrames(frame1,frame2: InvaderMatrix): InvaderFrames;
 var
   result: InvaderFrames;
@@ -273,6 +284,20 @@ begin
 
 
   CreateProjectile := result;
+end;
+
+function CreateGameOver(x,y: Integer; color: Integer): TInvader;
+var 
+  result:TInvader;
+begin
+  result.Coord.X := x;
+  result.Coord.Y := y;
+  result.Color := color;
+  SetLength(result.Frames,1);
+  result.Frames[0] := GameOverMatrix;
+  result.Mask := CreateMask(result.Frames);
+
+  CreateGameOver := result;
 end;
 
 end.
