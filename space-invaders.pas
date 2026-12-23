@@ -3,7 +3,7 @@ program SpaceInvaders;
 uses
   Crt, PiGraph, InvadersFactory, InvaderDraw;
 
-type  
+type
   TInvaderColumn = array of TInvader;
 
 const
@@ -25,7 +25,7 @@ const
   PROJECTILE_SPEED = 5;
 
   INVADERS_PHASE = 2;
-  INVADERS_VERTICAL_STEP = 10;
+  INVADERS_VERTICAL_STEP = 15;
 
   INVADER_ROWS = 6;
   INVADER_COLS = 10;
@@ -47,7 +47,7 @@ var
    invaderAccu, projectileAccu: Integer;
 
    spaceDown: Boolean;
-   
+
    invaders_phase_cnt: Integer;
 
    shift_Y: Boolean;
@@ -188,16 +188,16 @@ begin
 end;
 
 procedure Fire;
-var 
+var
   projectile: TInvader;
 begin
   SetLength(projectiles, Length(projectiles) + 1);
   projectile :=  CreateProjectile(spaceShip.Coord.x+10, spaceShip.Coord.Y-12, Green);
-  projectiles[High(projectiles)] := projectile; 
+  projectiles[High(projectiles)] := projectile;
 end;
 
 procedure ProjectilesStep;
-var 
+var
   i: Integer;
 begin
   for i:=0 to High(projectiles) do
@@ -215,7 +215,26 @@ begin
   Present;
 end;
 
-//Collison and destroy
+{Collison and destroy}
+
+function DestroyInvaderIfLeftOver(invader: TInvader): InvaderMatrix;
+var
+   i,j:Integer;
+   pixelsLeft: Integer;
+begin
+   pixelsLeft := 0;
+
+   for i:=0 to High(invader.Mask) do
+      for j:=0 to High(invader.Mask[i]) do
+         if (invader.Mask[i,j]>0) and (invader.Frames[0][i,j]>0) then Inc(PixelsLeft);
+
+   if pixelsLeft <= 5 then
+      for i:=0 to High(invader.Mask) do
+          for j:=0 to High(invader.Mask[i]) do
+            invader.Mask[i,j] := 0;
+
+  DestroyInvaderIfLeftOver := invader.Mask;
+end;
 
 function DestroyMask(x,y:Integer; mask: InvaderMatrix): InvaderMatrix;
 var
@@ -223,12 +242,12 @@ var
   di,dj: Integer;
   neighbors: Integer;
 begin
-  
+
   for i:= 0 to High(mask) do
     for j:=0 to High(mask[i]) do
       if (j-x)*(j-x)+(i-y)*(i-y) <= BLAST_RADIUS*BLAST_RADIUS then
         mask[i,j]:=0;
-  
+
       {Clean leftovers. dont work as expeced yet}
   for i:=0 to High(mask) do
     for j:=0 to High(mask[i]) do
@@ -237,13 +256,13 @@ begin
 
         for di:= -1 to 1 do
           for dj:= -1 to 1 do
-            if not ((di = 0) and (dj = 0)) and 
+            if not ((di = 0) and (dj = 0)) and
                (i + di >= 0) and (j + dj >= 0) and
-               (i + di <= High(mask)) and (j+dj <= High(mask[i])) and 
+               (i + di <= High(mask)) and (j+dj <= High(mask[i])) and
                (mask[i+di,j+dj] > 0) then
                  Inc(neighbors);
 
-         if neighbors < 2 then 
+         if neighbors < 2 then
           mask[i,j]:= 0;
       end;
 
@@ -267,10 +286,11 @@ begin
       Exit;
     end;
   hit := invader.Mask[y, cols-x] > 0;
-  
+
   if hit then
   begin
     invader.Mask := DestroyMask(cols-x, y, invader.Mask);
+    invader.Mask := DestroyInvaderIfLeftOver(invader);
   end;
 
   CheckCollisionsInInvader := hit;
@@ -291,14 +311,14 @@ begin
       for j:=High(invaders[col]) downto 0 do
         begin
            endy := invaders[col,j].Coord.Y + High(invaders[col,j].Mask) * (BLOCK_SIZE_Y + 1);
-           if (projectiles[i].Coord.Y >= invaders[col,j].Coord.Y) and (projectiles[i].Coord.Y < endY) then 
+           if (projectiles[i].Coord.Y >= invaders[col,j].Coord.Y) and (projectiles[i].Coord.Y < endY) then
            begin
              hit := CheckCollisionsInInvader(invaders[col,j], projectiles[i]);
              break;
            end;
-        end; 
- 
-      if hit then 
+        end;
+
+      if hit then
       begin
         InvaderDraw.InvaderHide(projectiles[i], BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
         Delete(projectiles,i,1);
@@ -308,7 +328,10 @@ begin
     end;
   end;
 
-
+function IsGameOver:boolean;
+begin
+  IsGameOver := invaders[INVADER_ROWS-1,0].Coord.Y + 9*(BLOCK_SIZE_Y+1) > SAFE_BOTTOM - 20;
+end;
 
 begin
 
@@ -329,8 +352,8 @@ begin
 
   keys := GetKeyboardState;
   spaceDown := false;
-  
-  start_x := invaders[0,0].Coord.X; 
+
+  start_x := invaders[0,0].Coord.X;
   end_x   := invaders[0, High(invaders[0])].Coord.X + INVADER_COLS * INVADER_COL_WIDTH + X_COL_DISTANCE * (INVADER_COLS-1);
 
   while gameRunning do
@@ -363,10 +386,12 @@ begin
     if (keys[80] <> 0) then
       MoveSpaceShip(-10);
 
-    if (keys[44] <> 0) and not spaceDown then 
+    if (keys[44] <> 0) and not spaceDown then
       Fire;
 
-    spaceDown := keys[44] <> 0;  
+    spaceDown := keys[44] <> 0;
+
+    if IsGameOver then gameRunning := false;
   end;
   CloseGraph;
 
