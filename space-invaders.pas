@@ -37,6 +37,7 @@ var
    invaders: array of TInvaderColumn;
    spaceShip: TInvader;
    projectiles: array of TInvader;
+   invader_projectiles: array of TInvader;
 
    gameRunning: Boolean;
    keys: PUInt8;
@@ -212,6 +213,18 @@ begin
         InvaderDraw.InvaderDraw(projectiles[i], BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
     end;
 
+    for i:=0 to High(invader_projectiles) do
+      begin
+        InvaderDraw.InvaderHide(invader_projectiles[i], BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
+
+        invader_projectiles[i].Coord.Y := invader_projectiles[i].Coord.Y + PROJECTILE_SPEED;
+
+        if invader_projectiles[i].Coord.Y > SAFE_BOTTOM then 
+          Delete(invader_projectiles, i, 1)
+        else
+          InvaderDraw.InvaderDraw(invader_projectiles[i], BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
+      end;
+
   Present;
 end;
 
@@ -328,12 +341,55 @@ begin
     end;
   end;
 
+function IsInvaderAlive(col, row: Integer): Boolean;
+var
+  i,j: Integer;
+  mask: InvaderMatrix;
+begin
+  if (col > High(invaders)) or (row > High(invaders[col])) then
+    begin
+      IsInvaderAlive := false;
+      Exit;
+    end;
+
+    mask := invaders[col][row].Mask; 
+
+   for i:=0 to High(mask) do
+     for j:=0 to High(mask[i]) do
+       if mask[i][j] > 0 then
+         begin
+           IsInvaderAlive := true;
+           Exit;
+         end;
+
+   IsInvaderAlive:= false;
+end;
+
+procedure InvaderFire;
+var
+  col,row: Integer;
+  projectile: TInvader;
+begin
+  if Random(100) > 20 then Exit;
+
+  col := Random(INVADER_COLS);
+  row := Random(INVADER_ROWS);
+
+  if not IsInvaderAlive(col,row) then Exit;
+
+  SetLength(invader_projectiles, Length(invader_projectiles) + 1);
+  projectile :=  CreateProjectile(invaders[col][row].Coord.x+10, invaders[col][row].Coord.Y+12, Green);
+  invader_projectiles[High(invader_projectiles)] := projectile;
+
+end;
+
 function IsGameOver:boolean;
 begin
   IsGameOver := invaders[INVADER_ROWS-1,0].Coord.Y + 9*(BLOCK_SIZE_Y+1) > SAFE_BOTTOM - 20;
 end;
 
 begin
+  Randomize;
 
   invaderAccu := 0;
   projectileAccu := 0;
@@ -364,6 +420,7 @@ begin
     if (invaderAccu > 10) then
     begin
       InvadersStep;
+      InvaderFire;
       invaderAccu := 0;
     end;
 
