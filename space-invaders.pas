@@ -77,7 +77,7 @@ begin
     for j:=0 to High(invaders[i]) do
       InvaderDraw.InvaderHide(invaders[i][j], BLOCK_SIZE_X, BLOCK_SIZE_Y, frame);
 
-  gameOver := CreateGameOver(10,10,Red);
+  gameOver := CreateGameOver(SCREEN_WIDTH div 2 - 70, SCREEN_HEIGHT div 2 - 20,Red);
   InvaderDraw.InvaderDraw(gameOver, BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
 
   Present;
@@ -353,6 +353,21 @@ begin
     end;
   end;
 
+function CheckSpaceShipCollision: Boolean;
+var
+  i: Integer;
+begin
+  for i:=0 to High(invader_projectiles) do
+    if (invader_projectiles[i].Coord.X >= spaceShip.Coord.X) and 
+       (invader_projectiles[i].Coord.X <= spaceShip.Coord.X + 20) and
+       (invader_projectiles[i].Coord.Y >= spaceShip.Coord.Y) then
+         begin
+           CheckSpaceShipCollision := true;
+           exit;
+         end;
+  CheckSpaceShipCollision := false; 
+end;
+
 function IsInvaderAlive(col, row: Integer): Boolean;
 var
   i,j: Integer;
@@ -443,6 +458,7 @@ begin
       SetAutoPresent(false);
       ProjectilesStep;
       CheckCollisions;
+      if CheckSpaceShipCollision then gameRunning:=false;
     end;
 
     PumpEvents;
