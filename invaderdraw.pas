@@ -35,7 +35,7 @@ begin
       SetColor(0);
       SetBkColor(0);
 
-      if (invader[j, cols-1-i] > 0) and (mask[j, cols-1-i] > 0) then
+      if (invader[j, i] > 0) and (mask[j, i] > 0) then
       begin
         SetColor(color);
         SetBkColor(color);

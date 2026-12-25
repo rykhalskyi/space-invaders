@@ -310,11 +310,11 @@ begin
       CheckCollisionsInInvader := false;
       Exit;
     end;
-  hit := invader.Mask[y, cols-x] > 0;
+  hit := invader.Mask[y, x] > 0;
 
   if hit then
   begin
-    invader.Mask := DestroyMask(cols-x, y, invader.Mask);
+    invader.Mask := DestroyMask(x, y, invader.Mask);
     invader.Mask := DestroyInvaderIfLeftOver(invader);
   end;
 
@@ -463,8 +463,8 @@ begin
     if IsGameOver then gameRunning := false;
   end;
 
-  {DrawGameOver;
-  Delay(3000);}
+  DrawGameOver;
+  Delay(3000);
 
   CloseGraph;
 
