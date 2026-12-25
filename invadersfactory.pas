@@ -194,13 +194,13 @@ const
 
 function SetFrames(frame1,frame2: InvaderMatrix): InvaderFrames;
 var
-  result: InvaderFrames;
+  res: InvaderFrames;
 begin
-  SetLength(result,2);
-  result[0] := frame1;
-  result[1] := frame2;
+  SetLength(res,2);
+  res[0] := frame1;
+  res[1] := frame2;
 
-  SetFrames := result;
+  SetFrames := res;
 end;
 
 function CreateFrames(invader_type:Invaders):InvaderFrames;
@@ -220,84 +220,101 @@ end;
 function MaskValue(y,x: Integer; frames: InvaderFrames): Integer;
 var 
   i: Integer;
-  result: Integer;
+  res: Integer;
 begin
-  result := 0;
+  res := 0;
   for i:=0 to High(frames) do
   begin
-    result := result + frames[i][y,x];
+    if frames[i][y,x] > 0 then
+    begin
+      res := 1;
+      Break;
+    end;
   end;
 
-  MaskValue := result;
+  MaskValue := res;
 end;
 
 function CreateMask(frames:InvaderFrames): InvaderMatrix;
 var 
-  result: InvaderMatrix;
+  res: InvaderMatrix;
   i,j: Integer;
   n,m: Integer;
 begin
+  SetLength(res, 0);
+  if Length(frames) = 0 then Exit(res);
+  if (Length(frames[0]) = 0) or (Length(frames[0][0]) = 0) then Exit(res);
   n := Length(frames[0]);
   m := Length(frames[0][0]);
-  SetLength(result, n);
+  SetLength(res, n);
   for i:=0 to n-1 do
   begin
-    SetLength(result[i], m);
+    SetLength(res[i], m);
     for j:=0 to m-1 do
-      result[i,j] := MaskValue(i,j, frames);
+      res[i,j] := MaskValue(i,j, frames);
   end;
 
-  CreateMask := result;
+  CreateMask := res;
 end;
 
 function CreateSpaceShip: TInvader;
 var
-  result: TInvader;
+  res: TInvader;
 begin
-  SetLength(result.Frames,1);
-  result.Frames[0] := SpaceShipMatrix;
-  result.Mask := CreateMask(result.Frames);
+  res.Color := 0;
+  res.Coord.X := 0;
+  res.Coord.Y := 0;
+  SetLength(res.Frames,1);
+  res.Frames[0] := SpaceShipMatrix;
+  res.Mask := CreateMask(res.Frames);
 
-  CreateSpaceShip := result;
+  CreateSpaceShip := res;
 end;
 
 function CreateInvader(invader_type:Invaders; color: Integer): TInvader;
 var
-  result: TInvader;
+  res: TInvader;
 begin
-  result.Frames := CreateFrames(invader_type);
-  result.Mask := CreateMask(result.Frames);
-  result.Color  := color;
-  CreateInvader := result;
+  res.Coord.X := 0;
+  res.Coord.Y := 0;
+  res.Color := color;
+  res.Frames := CreateFrames(invader_type);
+  if Length(res.Frames) = 0 then
+  begin
+    SetLength(res.Mask, 0);
+    Exit(res);
+  end;
+  res.Mask := CreateMask(res.Frames);
+  CreateInvader := res;
 end;
 
 function CreateProjectile(x,y:Integer; color:Integer): TInvader;
 var 
-  result: TInvader;
+  res: TInvader;
 begin
-  result.Coord.X := x;
-  result.Coord.Y := y;
-  result.color := color;
-  SetLength(result.Frames,1);
-  result.Frames[0] := ProjectileMatrix;
-  result.Mask := CreateMask(result.Frames);
+  res.Coord.X := x;
+  res.Coord.Y := y;
+  res.Color := color;
+  SetLength(res.Frames,1);
+  res.Frames[0] := ProjectileMatrix;
+  res.Mask := CreateMask(res.Frames);
 
 
-  CreateProjectile := result;
+  CreateProjectile := res;
 end;
 
 function CreateGameOver(x,y: Integer; color: Integer): TInvader;
 var 
-  result:TInvader;
+  res:TInvader;
 begin
-  result.Coord.X := x;
-  result.Coord.Y := y;
-  result.Color := color;
-  SetLength(result.Frames,1);
-  result.Frames[0] := GameOverMatrix;
-  result.Mask := CreateMask(result.Frames);
+  res.Coord.X := x;
+  res.Coord.Y := y;
+  res.Color := color;
+  SetLength(res.Frames,1);
+  res.Frames[0] := GameOverMatrix;
+  res.Mask := CreateMask(res.Frames);
 
-  CreateGameOver := result;
+  CreateGameOver := res;
 end;
 
 end.
