@@ -213,7 +213,7 @@ procedure ProjectilesStep;
 var
   i: Integer;
 begin
-  for i:=0 to High(projectiles) do
+  for i:=High(projectiles) downto 0 do
     begin
       InvaderDraw.InvaderHide(projectiles[i], BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
 
@@ -225,7 +225,7 @@ begin
         InvaderDraw.InvaderDraw(projectiles[i], BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
     end;
 
-    for i:=0 to High(invader_projectiles) do
+    for i:=High(invader_projectiles) downto 0 do
       begin
         InvaderDraw.InvaderHide(invader_projectiles[i], BLOCK_SIZE_X, BLOCK_SIZE_Y, 0);
 
@@ -298,14 +298,20 @@ function CheckCollisionsInInvader(invader,projectile: TInvader): Boolean;
 var
   x,y: Integer;
   hit: boolean = false;
-  cols: Integer;
+  cols, rows: Integer;
 begin
+  if (Length(invader.Mask) = 0) or (Length(invader.Mask[0]) = 0) then
+    begin
+      CheckCollisionsInInvader := false;
+      Exit;
+    end;
 
   cols := High(invader.Mask[0]);
+  rows := High(invader.Mask);
   x:= (projectile.Coord.X - invader.Coord.X) div (BLOCK_SIZE_X + 1);
   y:= (projectile.Coord.Y - invader.Coord.Y) div (BLOCK_SIZE_Y + 1);
 
-  if x > cols then
+  if (x < 0) or (x > cols) or (y < 0) or (y > rows) then
     begin
       CheckCollisionsInInvader := false;
       Exit;
@@ -329,10 +335,14 @@ var i,j:Integer;
 begin
   for i:=0 to High(projectiles) do
     begin
+      hit := false;
       delta := projectiles[i].Coord.X - start_x;
-      if (delta < 0) or (projectiles[i].Coord.X >= end_x) then break;
+      if (delta < 0) or (projectiles[i].Coord.X >= end_x) then Continue;
 
       col := delta div (INVADER_COL_WIDTH + X_COL_DISTANCE);
+      if (col < 0) or (col > High(invaders)) or (Length(invaders[col]) = 0) then
+        Continue;
+
       for j:=High(invaders[col]) downto 0 do
         begin
            endy := invaders[col,j].Coord.Y + High(invaders[col,j].Mask) * (BLOCK_SIZE_Y + 1);
@@ -373,7 +383,7 @@ var
   i,j: Integer;
   mask: InvaderMatrix;
 begin
-  if (col > High(invaders)) or (row > High(invaders[col])) then
+  if (col < 0) or (row < 0) or (col > High(invaders)) or (row > High(invaders[col])) then
     begin
       IsInvaderAlive := false;
       Exit;
@@ -411,8 +421,18 @@ begin
 end;
 
 function IsGameOver:boolean;
+var
+  col, row: Integer;
 begin
-  IsGameOver := invaders[INVADER_ROWS-1,0].Coord.Y + 9*(BLOCK_SIZE_Y+1) > SAFE_BOTTOM - 20;
+  IsGameOver := true;
+  if Length(invaders) = 0 then Exit;
+
+  for col:=0 to High(invaders) do
+    for row:=0 to High(invaders[col]) do
+      if invaders[col][row].Coord.Y + 9*(BLOCK_SIZE_Y+1) > SAFE_BOTTOM - 20 then
+        Exit;
+
+  IsGameOver := false;
 end;
 
 begin
