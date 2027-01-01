@@ -237,6 +237,12 @@ var
   i,j: Integer;
   n,m: Integer;
 begin
+  if (Length(frames) = 0) or (Length(frames[0]) = 0) or (Length(frames[0][0]) = 0) then
+  begin
+    CreateMask := result;
+    Exit;
+  end;
+
   n := Length(frames[0]);
   m := Length(frames[0][0]);
   SetLength(result, n);

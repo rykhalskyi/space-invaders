@@ -53,6 +53,10 @@ end;
 
 procedure InvaderDrawFrames(invader:TInvader; size_x,size_y:Integer; frame:Integer; color:Integer);
 begin
+  if Length(invader.Frames) = 0 then Exit;
+
+  if frame < 0 then
+    frame := 0;
   if frame > High(invader.Frames) then
     frame := High(invader.Frames);
 
